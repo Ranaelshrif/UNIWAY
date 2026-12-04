@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-lavender: #7772B5;
+  --color-lavender-dark: #635ea4;
+  --color-lavender-light: #f0effa;
+  --color-ink: #303247;
+  --color-ink-light: #474a66;
+  --color-ink-dark: #20212f;
+  --color-lilac: #B9B5E8;
+  --color-lilac-light: #f3f2fc;
+  --color-sage: #B8D6C3;
+  --color-sage-dark: #7ea78e;
+  --color-sage-light: #f0f7f3;
+  --color-butter: #F4DDA0;
+  --color-butter-dark: #d3b567;
+  --color-butter-light: #fdf9ee;
+  --color-cream: #FFF9EF;
+  --color-cream-surface: #ffffff;
+  --color-cream-subtle: #f9f4ea;
+  --color-cream-border: #eae2d3;
+  --radius-panel: 18px;
+}
+
+/* ============ Design System — «Calm Campus» (Lead Designer, 2026-12-04) ============
+   سلّم طباعي صريح + ظلال هادئة + حاويات موحّدة. طبقة فوق tokens الهوية — لا تستبدلها. */
+@layer components {
+  .t-page    { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--app-text); }
+  .t-section { font-size: 13px; font-weight: 800; color: var(--app-text); }
+  .t-label   { font-size: 11.5px; font-weight: 700; color: var(--app-text-muted); }
+  .t-body    { font-size: 13px; line-height: 1.65; color: var(--app-text); }
+  .t-meta    { font-size: 11.5px; line-height: 1.6; color: var(--app-text-muted); }
+  .t-micro   { font-size: 10.5px; color: var(--app-text-muted); }
+
+  /* بطاقة القسم الموحدة: حاوية واحدة ناعمة تحت عنوان نصي */
+  .panel {
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--radius-panel, 18px);
+    box-shadow: 0 1px 2px rgba(27,28,40,0.04);
+  }
+  /* البطاقة الثقيلة الوحيدة (Hero) */
+  .panel-hero { border-radius: 20px; box-shadow: 0 8px 24px -8px rgba(99,94,164,0.35); }
+}
+
+:root {
+  /* Outfit أولًا للاتينية (لا تحوي حروفًا عربية فتسقط للـTajawal) — العربية Tajawal */
+  --sans: 'Outfit', 'Tajawal', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Outfit', 'Tajawal', 'Cairo', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* App Semantic Colors: LIGHT THEME (Warm Cream Canvas) */
+  --app-bg: #FFF9EF;
+  --app-bg-header: rgba(255, 249, 239, 0.95);
+  --app-surface: #FFFFFF;
+  --app-surface-muted: #F5EFE4;
+  --app-surface-subtle: #EFE8DA;
+  --app-border: #E5DDCF;
+  --app-border-subtle: #ECE4D7;
+  --app-border-strong: #D5CBBA;
+  --app-text: #303247;
+  --app-text-muted: #676A84;
+  --app-text-subtle: #8D90A8;
+
+  /* Primary Accent & Hover States (dynamically customizable) */
+  /* لون الأزرار الأساسي المعتمد: Deep Lavender — أبيض فوقه 5.73:1 AA */
+  --app-primary: #635EA4;
+  --app-primary-hover: #524D8F;
+  --app-primary-light: #F0EFFA;
+  --app-primary-border: #C8C5E8;
+  --app-primary-text: #FFFFFF;
+
+  /* Brand Accents */
+  --brand-muted-lavender: #7772B5;
+  --brand-deep-ink: #303247;
+  --brand-soft-lilac: #B9B5E8;
+  --brand-sage-green: #B8D6C3;
+  --brand-sage-text: #204B35;
+  --brand-sage-bg: rgba(184, 214, 195, 0.28);
+  --brand-butter-yellow: #F4DDA0;
+  --brand-butter-text: #634C11;
+  --brand-butter-bg: rgba(244, 221, 160, 0.28);
+  --brand-warm-cream: #FFF9EF;
+
+  /* Hero Banner & Next Lecture Card in Light Mode: Elegant Muted Lavender Gradient */
+  /* تدرّج التوقيع المعتمد (مستخرج من الشعار): خزامى → خزامى عميقة */
+  --hero-card-bg: linear-gradient(135deg, #7772B5 0%, #635EA4 100%);
+  /* تدرّج مضيء للمواد الفاتحة (بوسترات/هيدرات) — من الشعار نفسه */
+  --brand-gradient-signature: linear-gradient(135deg, #B0AFD5 0%, #CABED4 25%, #DCC5D5 45%, #EDDBC1 68%, #FFEBB7 88%, #FFF0C2 100%);
+  /* تدرّج البطاقة المميزة: كلا الطرفين ≥ 5:1 مع النص الأبيض */
+  --card-primary-highlight-bg: linear-gradient(135deg, #6A65B0 0%, #5D58A2 100%);
+  --hero-card-border: rgba(119, 114, 181, 0.35);
+  --hero-card-text: #FFFFFF;
+  --hero-card-text-muted: #EBE9F8;
+  --hero-card-badge-bg: rgba(255, 255, 255, 0.2);
+  --hero-card-badge-text: #FFF9EF;
+
+  /* Map Canvas Background */
+  --map-canvas-bg: #FFFFFF;
+}
+
+.dark, [data-theme="dark"] {
+  /* App Semantic Colors: DARK THEME (Deep Ink Canvas) */
+  --app-bg: #1B1C28;
+  --app-bg-header: rgba(27, 28, 40, 0.95);
+  --app-surface: #242636;
+  --app-surface-muted: #2E3145;
+  --app-surface-subtle: #373A52;
+  --app-border: #3A3D56;
+  --app-border-subtle: #454966;
+  --app-border-strong: #53587A;
+  --app-text: #F7F6FD;
+  --app-text-muted: #B2B4CE;
+  --app-text-subtle: #898CA5;
+
+  /* Primary Accent & Hover States in Dark */
+  --app-primary: #8E89D0;
+  --app-primary-hover: #A29DE0;
+  --app-primary-light: #2A2C40;
+  --app-primary-border: #524F7D;
+  /* نص داكن فوق الخزامى الفاتحة في الداكن: 5.34:1 (الأبيض كان 3.16 فقط) */
+  --app-primary-text: #1B1C28;
+
+  /* Brand Accents in Dark */
+  --brand-muted-lavender: #8E89D0;
+  --brand-deep-ink: #F7F6FD;
+  --brand-soft-lilac: #A9A4E0;
+  --brand-sage-green: #9DC7AD;
+  --brand-sage-text: #C4E3D0;
+  --brand-sage-bg: rgba(157, 199, 173, 0.2);
+  --brand-butter-yellow: #E8D092;
+  --brand-butter-text: #F8E7B9;
+  --brand-butter-bg: rgba(232, 208, 146, 0.2);
+  --brand-warm-cream: #242636;
+
+  /* Hero Banner & Next Lecture Card in Dark Mode: Deep Midnight Ink Gradient */
+  --hero-card-bg: linear-gradient(135deg, #2E3147 0%, #1F2030 100%);
+  /* في الداكن: التوقيع المضيء يخفت لدرجات Lilac على سطح داكن */
+  --brand-gradient-signature: linear-gradient(135deg, #3A3D56 0%, #464968 40%, #5A5C86 75%, #6E6F9C 100%);
+  /* البطاقة المميزة في الداكن: خزامى فاتحة صلبة مع نص داكن */
+  --card-primary-highlight-bg: #8E89D0;
+  --hero-card-border: rgba(142, 137, 208, 0.35);
+  --hero-card-text: #F7F6FD;
+  --hero-card-text-muted: #C0BEDB;
+  --hero-card-badge-bg: rgba(142, 137, 208, 0.2);
+  --hero-card-badge-text: #F4DDA0;
+
+  /* Map Canvas Background */
+  --map-canvas-bg: #1F2130;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* Modern clean scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Touch feedback utility */
+.active-press {
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.active-press:active {
+  transform: scale(0.97);
+}
+
+/* Architectural SVG Typography Optimization */
+/* مخططات المبنى الرئيسي مرسومة بمقياس 1:50 — نثبّت سماكة الخطوط على وحدات الشاشة
+   حتى تبقى الجدران مرئية بدل أن تتقلص إلى أجزاء من البكسل */
+#base-architectural-blueprint.scaled-blueprint * {
+  vector-effect: non-scaling-stroke;
+}
+
+#base-architectural-blueprint text {
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Cairo", "Tajawal", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  pointer-events: none;
+}

@@ -1,0 +1,65 @@
+# ===== Dependencies =====
+node_modules/
+
+# ===== Environment & Secrets (NEVER commit) =====
+.env
+.env.*
+.env.local
+.env.development
+.env.production
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ===== Supabase =====
+# service-role / secret keys — never commit
+**/service_role*
+**/sb_secret*
+supabase/.temp/
+supabase/.branches/
+
+# ===== Signing / keystores (NEVER commit) =====
+*.keystore
+*.jks
+*.keystore.asc
+keystore.properties
+signing.properties
+**/my-release-key*
+
+# ===== Build outputs =====
+dist/
+build/
+coverage/
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+
+# ===== Logs & temp =====
+.DS_Store
+Thumbs.db
+*.log
+tmp/
+*.tmp
+.cache/
+
+# ===== Personal / session data (Walk-to-Map field sessions — never commit) =====
+_walkmap_real_sessions/
+**/*session_record*.json
+**/*field_session*.json
+_raw_leveldb/
+
+# ===== Large binaries not for version control =====
+*.apk
+*.aab
+dist_backup_check/
+*.zip
+
+# ===== CAD source of truth lives on R: (not duplicated in git) =====
+_cad_poc/survey/_completed_batch1/
+
+# ===== Local helper artifacts =====
+_qa_harness.html
+pi-bash-*.log

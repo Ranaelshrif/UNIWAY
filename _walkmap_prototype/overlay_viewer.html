@@ -1,0 +1,67 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNIWAY — عارض المسارات فوق SVG (معزول)</title>
+<style>body{font-family:sans-serif;background:#f4f4fa;margin:0;padding:10px}h1{font-size:15px}
+.card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:10px;margin:8px 0}
+input,button,select{min-height:36px;font-size:13px}
+#stage{position:relative;background:#fff;border:1px solid #ccc;border-radius:8px;overflow:auto;max-height:70vh}
+#stage svg{display:block;width:100%;height:auto}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:#eee}
+.warn{color:#7a1f1f;font-size:12px;background:#fff4f4;border:1px solid #e5b3b3;border-radius:8px;padding:8px;margin-top:6px}
+</style></head>
+<body>
+<h1>UNEIWAY — عارض مسار المشي فوق SVG</h1>
+<p class="badge">أداة مراجعة OFFLINE — لا تُعدّل أي SVG/خريطة إنتاج</p>
+<div class="card">
+  <input type="file" id="fSvg" accept=".svg">
+  <input type="file" id="fJson" accept=".json">
+</div>
+<div class="card" id="stage"></div>
+<div class="card"><div id="legend" style="font-size:12px;color:#555">حمّل SVG ثم ملف جلسة JSON.</div></div>
+<div class="warn">⚠️ المسار المرسوم هنا يسحب من ملف JSON (raw + marks) ويُعرض مرجعياً فوق ملف SVG كطبقة مراجعة بشرية. لا شيء يُكتب في ملفات SVG أو قاعدة البيانات.</div>
+<script>
+let svgEl=null,traj=null;
+const stage=document.querySelector('#stage');
+document.getElementById('fSvg').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{stage.innerHTML=rd.result;svgEl=stage.querySelector('svg');info()};rd.readAsText(f);
+};
+document.getElementById('fJson').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{try{traj=JSON.parse(rd.result);info();draw()}catch(err){alert('JSON غير صالح')} };rd.readAsText(f);
+};
+function info(){
+  document.getElementById('legend').innerText=
+    (traj? `الجلسة: ${traj.session_id||'?'} · مبنى ${traj.building_id||traj.building||'?'} · طابق ${traj.floor_id||traj.floor||'?'} · ملاحظات خام: ${(traj.raw_observations||[]).length} · علامات: ${(traj.marks||[]).length} · scale: ${traj.scale_calibration||'UNVERIFIED'}`:'بانتظار JSON');
+}
+function draw(){
+  if(!svgEl||!traj)return;
+  // scale: الإحداثيات متريًا في الجلسة؛ SVG بوحدات DXF. التحويل يحتاج مقياس — بلا مقياس، نرسم كما هو مع تحذير.
+  const vb=svgEl.getAttribute('viewBox')?svgEl.viewBox.baseVal:{x:0,y:0,width:svgEl.width.baseVal.value,height:svgEl.height.baseVal.value};
+  let g=document.querySelector('#walktraj');if(g){g.remove()}
+  g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='walktraj';
+  // rough scale: we assume session meters == SVG units *unknown; draw using a scale factor from session if provided (else 1:1 with warning)
+  const scale=traj.scale_factor_meters_per_unit||1;  // يجب ألا يُعتمد إلا بعد معايرة
+  const pts=(traj.raw_observations||[]).filter(o=>o.step);
+  // Реconstruct cumulative path from dx_m steps? raw فقط mag غير كافٍ؛ نرسم العلامات marks (زاتها) و مسار التقدير يمنع تلقائيًا.
+  (traj.marks||[]).forEach(m=>{
+    const x=m.x_m/scale,y=m.y_m/scale;
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',6);c.setAttribute('fill','#b30000');c.setAttribute('fill-opacity','0.8');
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x);t.setAttribute('y',parseInt(y)-9);t.setAttribute('font-size','11');t.setAttribute('fill','#7a1f1f');
+    t.textContent=m.type;
+    g.appendChild(c);g.appendChild(t);
+  });
+  svgEl.appendChild(g);
+  if(!traj.scale_factor_meters_per_unit){
+    const warn=document.createElementNS('http://www.w3.org/2000/svg','text');
+    warn.setAttribute('x',20);warn.setAttribute('y',30);warn.setAttribute('font-size','14');warn.setAttribute('fill','#b30000');
+    warn.textContent='scale UNVERIFIED — المسار لا يُرسم تلقائيًا؛ العلامات فقط تظهر';
+    g.appendChild(warn);
+  }
+  info();
+}
+</script>
+</body></html>

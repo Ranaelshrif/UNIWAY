@@ -1,0 +1,220 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UNIWAY — نموذج مسار المشي (Walk-to-Map PoC — معزول)</title>
+<style>
+:root{--bg:#f4f4fa;--card:#fff;--ink:#1d1d33;--muted:#6c6c8a;--accent:#2456a6;--ok:#1d7a46;--warn:#b30000}
+body{font-family:sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:10px;padding-bottom:32px}
+h1{font-size:15px}h2{font-size:13px}
+.card{background:var(--card);border:1px solid #ddd;border-radius:12px;padding:10px;margin:8px 0}
+button{min-height:44px;min-width:64px;border:0;border-radius:10px;font-weight:bold;cursor:.pointer;background:var(--accent);color:#fff;margin-inline-end:6px;padding:0 14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+#bStart{background:var(--ok)}#bStop{background:var(--warn)}
+.field{display:flex;gap:8px;align-items:center;margin:6px 0}
+label{font-size:12px;color:var(--muted)}
+input,select{flex:1;min-height:38px;border:1px solid #ccc;border-radius:8px;padding:0 8px;font-size:13px;background:#fff;color:var(--ink)}
+#status{font-size:12px;color:var(--muted);min-height:18px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:#eee}
+.warnbox{background:#fff4f4;border:1px solid #e5b3b3;border-radius:10px;padding:8px;font-size:12px;color:#7a1f1f}
+pre{background:#f0f0f7;padding:8px;border-radius:8px;overflow:auto;font-size:11px;direction:ltr;text-align:left;max-height:220px}
+ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
+</style>
+</head>
+<body>
+<p style="margin:0 0 6px"><button id="bBack" style="background:#666">← رجوع إلى التطبيق</button></p>
+<script>document.getElementById('bBack').onclick=function(){ location.href=location.origin+'/' || '/' };</script>
+<h1>UNIWAY — نموذج مسار المشي (معزول)</h1>
+<p class="badge">PoC — لا يُعدل الإنتاج ولا الخرائط ولا Supabase</p>
+
+<div class="warnbox">
+⚠️ هذا النموذج يعمل حاليًا بمستشعرات المتصفح/WebView فقط (الحركة والخطى) — <b>لا يستخدم الكاميرا ولا ARCore</b> حتى توفر التهيئة المطلوبة (انظر التقرير). القياسات الموثقة هنا «مرشَّحة للتحقق ميدانيًا» وليست ملاحةَ نهائيةً.
+</div>
+
+<div class="card">
+  <h2>المُسجِّل (Start / Pause / Resume / Stop)</h2>
+  <div class="field"><label>الطابق</label>
+    <select id="floor">
+      <option value="ground">أرضي</option><option value="f1">الأول</option>
+      <option value="f2">الثاني</option><option value="f3">الثالث</option><option value="f4">الرابع</option>
+    </select></div>
+  <div class="field"><label>المبنى</label>
+    <select id="building"><option value="literary">الأدبي (PoC)</option><option value="annex">الملحق (استشارة فقط)</option></select></div>
+  <div class="field"><label>المشوّاة (م/خطوة)</label>
+    <input id="stride" type="number" step="0.01" value="0.70" min="0.3" max="1.2">
+    <span class="badge">فرضية معروفة — تُصَحَّح لاحقًا بالقياس</span></div>
+  <div style="margin:6px 0">
+    <button id="bStart" onclick="WM.start()">ابدأ</button>
+    <button id="bPause" onclick="WM.pause()" disabled>إيقاف مؤقت</button>
+    <button id="bResume" onclick="WM.resume()" disabled>استئناف</button>
+    <button id="bStop" onclick="WM.stop()" disabled>إيقاف</button>
+  </div>
+  <div id="status">جاهز — الحركة غير ممكنة إن رفض المتصفح/الجهاز إذن الاستشعرات.</div>
+</div>
+
+<div class="card">
+  <h2>تسجيل نقاط معلومة أثناء المشي</h2>
+  <div class="field">
+    <select id="markType">
+      <option value="entrance">مدخل</option><option value="door">باب</option>
+      <option value="corridor">ممر</option><option value="stairs">سلم</option>
+      <option value="elevator">مصعد</option><option value="note">ملاحظة</option>
+    </select>
+    <button onclick="WM.mark()" style="background:var(--ok)">علّم النقطة هنا</button>
+  </div>
+  <ul><li>كل علامة تتموضع على آخر إحداثية لحظية؛ بلا مسند تُسجَّل كـ“معلومة معلقة”.</li></ul>
+</div>
+
+<div class="card">
+  <h2>وضعية الجلسة</h2>
+  <div id="status2">—</div>
+</div>
+
+<div class="card">
+  <h2>الجلسة الحالية (JSON)</h2>
+  <pre id="sess">(لا جلسة بعد)</pre>
+  <button id="bExport" onclick="WM.export()" disabled>تصدير JSON (تنزيل)</button>
+  <button onclick="WM.wipe()" style="background:#777">مسح الجلسة المحفوظة محليًا</button>
+</div>
+
+<div class="card">
+  <h2>الحفظ المحلي والتصريف</h2>
+  <ul>
+    <li>كل جلسة تُحفظ محليًا (localStorage) باسم `uniwalk_session_&lt;ts&gt;`.</li>
+    <li>تصدير JSON يحمل: `raw_observations` (بدون تنقية) + `marked_points` + `summary`، إضافةً إلى كل مؤشر ثقة.
+    <li>سجّلات «درجة الثقة» تظهر كل شرط انخفاض دقة (إذن، نظائر الجهاز، ضعف الإشارة).</li>
+  </ul>
+</div>
+
+<script>
+const WM=(()=>{
+  const S={state:'idle',samples:[],marks:[],stride:0.70,floor:'ground',building:'literary',
+           x:0,y:0,heading:0,started:null,pausedAt:null,elapsedMs:0,
+           stepPeakThreshold:1.15,gravity:9.81,hz:12,confidence:'unknown',issues:[]};
+  const $=id=>document.getElementById(id);
+  function log(m){$('status').textContent=m;$('status2').textContent=
+    `الحالة: ${S.state} · عينات: ${S.samples.length} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) · اتجاه: ${(S.heading*180/Math.PI%360).toFixed(0)}° · الثقة: ${S.confidence}`}
+  function sess(){S.floor=document.getElementById("floor").value;S.building=document.getElementById("building").value;S.stride=parseFloat(document.getElementById("stride").value)||0.7}
+  function snapshot(){
+    return {schema:'uniwalk.session.v1',
+      session_id:'sess_'+(S.started||Date.now()),
+      building:S.building,floor:S.floor,
+      started_at_ms:S.started, elapsed_ms:S.elapsedMs,
+      floor_id:S.floor, session_id_suffix:Date.now(),
+      stride_assumption_m:S.stride,
+      scale_calibration:'UNVERIFIED (طول الخطوة فرضية؛ المقياس الحقيقي غير مُثبت)',
+      note:'وضع Geo لا يُستخدم هنا — حالياMovement يقتصر على: acclerometer+orientation.',
+      confidence:S.confidence, issues:S.issues,
+      raw_observations:S.samples, marks:S.marks,
+      tracker_mode: S.mode || (AR?'arcore_v1':'sensors_only_v1'),
+      arcore:{supported:!!AR, camera_permission:'requested_only_on_explicit_start', background:false},
+      no_camera_recording:true, no_image_upload:true}
+  }
+  function onMotion(ev){
+    if(S.state!=='recording')return;
+    const a=ev.accelerationIncludingGravity||{}; const acc=[a.x||0,a.y||0,a.z||0];
+    const mag=Math.hypot(acc[0],acc[1],acc[2]); const dv=Math.abs(mag-(S._lastMag||S.gravity));
+    S._lastMag=mag;
+    // كشف خطوة: قمة عابرة
+    const t=Date.now();
+    if(dv>S.stepPeakThreshold && (!S._lastStep||t-S._lastStep>250)){
+      S._lastStep=t; S.steps=(S.steps||0)+1;
+      S.x+=Math.sin(S.heading)*S.stride; S.y+=-(Math.cos(S.heading))*S.stride;
+      S.samples.push({t_ms:relNow(),dx_m:S.stride,step:true,mag:+mag.toFixed(3)});
+    } else if(S.samples.length===0 || t-S.samples[S.samples.length-1].t_ms>400){
+      S.samples.push({t_ms:relNow(),mag:+mag.toFixed(3)});
+    }
+  }
+  function orient(ev){
+    if(S.state!=='recording')return;
+    const h=ev.alpha!=null?ev.alpha*(Math.PI/180):null;
+    if(h!=null)S.heading=-h; // معكوس لمحاذاة الشمال الحقيقي (يدويًا ولن يُمَسّ بالخريطة)
+  }
+  function since(){return S.pausedAt?S.elapsedMs:S.elapsedMs+(Date.now()-S.started)}
+  // زمن نسبي مُوثّق داخل الجلسة (ms منذ البدء مطروحًا منه زمن الإيقاف المؤقت)
+  function relNow(){return Date.now()-S.started+S.elapsedMs}
+  window.addEventListener('devicemotion',onMotion);
+  window.addEventListener('deviceorientation',orient);
+
+
+  // ————— ARCore pose (داخل APK فقط، عبر plugin Capacitor المعزول) —————
+  let AR=null;
+  try{ AR = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ARCorePose; }catch(e){}
+    const bindAREvents=()=>{
+    AR.addListener('pose',(ev)=>{ if(S.state!=='recording')return;
+      S.arPoses=(S.arPoses||0)+1;
+      S.samples.push({t_ms:relNow(), mode:'arcore',
+        tx:+ev.tx.toFixed(4), ty:+ev.ty.toFixed(4), tz:+ev.tz.toFixed(4),
+        qx:+ev.qx.toFixed(4),qy:+ev.qy.toFixed(4),qz:+ev.qz.toFixed(4),qw:+ev.qw.toFixed(4),
+        trackingState:ev.trackingState, pixelIntensity:+ev.pixelIntensity.toFixed(3),
+        trackingLost:ev.trackingLost, lowLight:ev.lowLight, failure:ev.failureReason||''});
+      if(ev.trackingLost||ev.lowLight){
+        if(S.state==='recording'){ // إيقاف آمن (曜بف بدون claim دقة)
+          S.state='unsure'; S.issues.push(ev.trackingLost?'arcore_tracking_loss':'arcore_low_light');
+          $('#status').textContent='⚠️ '+ev.reasonText||'تتبع غير موثوق — إيقاف مؤقت (Pause). استخدم استئناف بعد تحسن.'
+        }
+      }
+    });
+    AR.addListener('started',()=>{ log('🟢 ARCore session بدأت.') });
+    AR.addListener('failed',(ev)=>{ S.issues.push('arcore_fail:'+JSON.stringify(ev)); S.confidence='UNRELIABLE'; log('❌ ARCore فشل — تحويل إلى مستشعرات فقط (LOW).') });
+    AR.addListener('stopped',()=>{ log('⏹ ARCore stopped.') });
+  };
+
+  // داخل start():
+  // — إذا الوด ARCORE plugin متاح: أسأل أولًا isSupported + requestCameraPermission ثم start واربط الأحداث.
+  // — واحديا fallback sensors (ومصنف LOW).
+  const API={
+    async start(){sess();
+      if(AR){ // مسار ARCore — إذن كاميرا بطلق عند الضغط "ابدأ" فقط، ولمس back/background
+        try{
+          const sup=await AR.isSupported();
+          if(!sup.available){ log('⚠️ ARCore غير مدعوم — fallback مستشعرات فقط (LOW).'); S.mode='sensors_only_v1'; return API._begin(); }
+          const pm=await AR.requestCameraPermission();
+          if(!pm.granted){ S.issues.push('camera_permission_denied'); S.confidence='DENIED'; log('⚠️ رفض إذن الكاميرا — fallback مستشعرات فقط (LOW).'); S.mode='sensors_only_v1'; return API._begin(); }
+          S.mode='arcore_v1'; bindAREvents();
+          const st=await AR.start();
+          if(!st.started){ log('⚠️ ARCore يحتاج تثبيت (شغل Play Services for AR) — fallback مستشعرات (LOW).'); S.mode='sensors_only_v1'; S.issues.push('arcore_install_requested'); return API._begin(); }
+          S.state='recording'; S.started=Date.now(); S.elapsedMs=0; S.pausedAt=null; S.confidence='MEDIUM (ARCore pose, VIO)';
+          document.querySelectorAll('button').forEach(b=>b.disabled=false); $('bStart').disabled=true;
+          log('🟢 ARCore مسجّل'); return;
+        }catch(e){ S.issues.push('arcore_start_error'); S.mode='sensors_only_v1' }
+      }
+      if(typeof DeviceMotionEvent!=='undefined' && DeviceMotionEvent.requestPermission){
+        DeviceMotionEvent.requestPermission().then(r=>{
+          if(r==='granted'){API._begin()}else{S.confidence='DENIED';S.issues.push('motion_permission_denied');log('⚠️ رفض إذن الاستشعرات — التحقق لن يبدأ (الجلسة لن تُسجَّل).')}
+        }).catch(()=>{S.issues.push('motion_permission_error');log('⚠️ فشل إذن الاستشعرات')});
+      } else if(typeof DeviceMotionEvent==='undefined'){
+        S.confidence='UNSUPPORTED';S.issues.push('no_devicemotion');log('⚠️ لا DeviceMotion في هذا المتصفح/الأجهزة — لن يسجل الحركة.');
+      } else { API._begin() }
+    },
+    _begin(){S.state='recording';S.started=Date.now();S.elapsedMs=0;S.pausedAt=null;S.mode=S.mode||'sensors_only_v1';
+      S.confidence= S.mode==='arcore_v1' ? 'MEDIUM (ARCore pose, VIO)' : 'LOW (مستشعرات فقط، بلا ARCore)';S.issues=[];
+      document.querySelectorAll('button').forEach(b=>b.disabled=false);$('bStart').disabled=true;
+      log('▷ تسجِيل… مشwalker حول المسار والبدء بوضع العلامات.')},
+    pause(){if(S.state!=='recording')return;S.state='paused';S.pausedAt=Date.now();S.elapsedMs+=Date.now()-S.started;log('⏸ إيقاف مؤقت')},
+    resume(){if(S.state!=='paused')return;S.state='recording';S.started=Date.now();S.pausedAt=null;log('▶ استئناف')},
+    stop(){ if(S.state==='idle')return; if(S.state==='recording')S.elapsedMs+=Date.now()-S.started;
+      S.state='stopped';
+      const s=snapshot(); s.summary={steps:S.steps||0,distance_est_m:((S.steps||0)*S.stride).toFixed(2),
+        points_raw:S.samples.length,drift_note:'بدون تصحيح INERTIAL؛ الانحراف {y} بالنسبة لكل خطوة (خطوة-يال نظرياً 2-5% بلا تصحيح).',
+        session_id:'sess_'+S.started};
+      localStorage.setItem('uniwalk_session_'+S.started,JSON.stringify(s));
+      $('sess').textContent=JSON.stringify(s,null,1);$('bExport').disabled=false;
+      log('■ تم الإيقاف والحفظ محليًا. راجع JSON أدناه.')},
+    mark(){
+      const type=$('markType').value;
+      S.marks.push({type,t_ms:relNow(),x_m:S.x,y_m:S.y,confidence:'ASSUMED_POSITION (آخر إحداثية لحظية)'});
+      log('✔ علامة '+type+' مسجلة')},
+    export(){const txt=$('sess').textContent;if(!txt||txt==='(لا جلسة بعد)')return;
+      const blob=new Blob([txt],{type:'application/json'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='uniwalk_session_'+(S.started||'x')+'.json';a.click()},
+    wipe(){Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).forEach(k=>localStorage.removeItem(k));$('sess').textContent='(مُسِحَ)';log('تم مسح كل الجلسات المحفوظة')},
+    S};
+  return API;
+})();
+// حدّث المنظر دوريًا
+setInterval(()=>{const S=WM.S;if(S.state==='paused')return;document.getElementById('status2').textContent=
+  `الحالة: ${S.state} · عينات: ${S.samples.length} · خطوات: ${S.steps||0} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) م · الثقة: ${S.confidence}`},500);
+</script>
+</body></html>

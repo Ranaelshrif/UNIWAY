@@ -1,0 +1,16 @@
+{
+ "schema": "uniwalk.session.v1",
+ "session_id": "",
+ "building_id": "",
+ "floor_id": "",
+ "tracker_mode": "sensors_only_v1",
+ "started_at_ms": 0,
+ "elapsed_ms": 0,
+ "stride_assumption_m": 0.7,
+ "scale_calibration": "UNVERIFIED",
+ "confidence": "unknown",
+ "issues": [],
+ "raw_observations": [],
+ "marks": [],
+ "summary": {}
+}

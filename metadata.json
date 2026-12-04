@@ -1,0 +1,11 @@
+{
+  "name": "UNIWAY - Smart University Navigation & Campus Guide",
+  "description": "Smart University Navigation & Campus Guide for the Faculty of Women for Arts, Science and Education (كلية البنات للآداب والعلوم والتربية) – Ain Shams University. Find Your Way. Know Your Campus.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+ "schema": "uniwalk.session.v1",
+ "session_id": "SYNTHETIC_DEMO_sess_000",
+ "data_kind": "SYNTHETIC_DEMO_ONLY — ليست قياسات حقيقية وليست سجلاً ميدانيًا",
+ "building_id": "literary",
+ "floor_id": "ground",
+ "tracker_mode": "sensors_only_v1",
+ "started_at_ms": 1762000000000,
+ "elapsed_ms": 180000,
+ "stride_assumption_m": 0.7,
+ "scale_calibration": "UNVERIFIED",
+ "confidence": "LOW",
+ "issues": [
+  "synthetic_demo"
+ ],
+ "raw_observations": [
+  {
+   "t_ms": 0,
+   "step": true,
+   "dx_m": 0.7
+  },
+  {
+   "t_ms": 400,
+   "step": true,
+   "dx_m": 0.7
+  }
+ ],
+ "marks": [
+  {
+   "type": "entrance",
+   "t_ms": 0,
+   "x_m": 3.2,
+   "y_m": -1.1,
+   "confidence": "ASSUMED_POSITION"
+  },
+  {
+   "type": "stairs",
+   "t_ms": 90000,
+   "x_m": 5.5,
+   "y_m": -4.4,
+   "confidence": "ASSUMED_POSITION"
+  }
+ ],
+ "summary": {
+  "steps": 2,
+  "distance_est_m": "1.40",
+  "drift_note": "بلا ذاكرة ترموديناميكية؛ هذا ملف عرض UI فقط. الانحراف المقدَّر لا مُقاسًا"
+ }
+}
