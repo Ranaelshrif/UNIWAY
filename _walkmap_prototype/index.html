@@ -195,6 +195,7 @@ null
   function onGpsErr(e){ if(!S._gpsErrLogged){S._gpsErrLogged=true;S.issues.push('gps_error:'+(e.code||'?'));
     log('⚠️ GPS غير متاح ('+(e.message||e.code||'?')+') — التسجيل مستمر بمستشعرات فقط.')} }
   function gpsStart(){ if(navigator.geolocation){
+      if(S._gpsWatch!=null){try{navigator.geolocation.clearWatch(S._gpsWatch)}catch(e){}} // منع تكدّس المراقبات
       S._gpsWatch=navigator.geolocation.watchPosition(onGpsPos,onGpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
     } else { S.issues.push('no_geolocation_api'); } }
   function gpsStop(){ if(S._gpsWatch!=null&&navigator.geolocation){navigator.geolocation.clearWatch(S._gpsWatch);S._gpsWatch=null} }
@@ -288,7 +289,14 @@ null
         S.confidence='UNSUPPORTED';S.issues.push('no_devicemotion');log('⚠️ لا DeviceMotion في هذا المتصفح/الأجهزة — لن يسجل الحركة.');
       } else { API._begin() }
     },
-    _begin(){S.state='recording';S.started=Date.now();S.elapsedMs=0;S.pausedAt=null;S.mode=S.mode||'sensors_only_v1';
+    _begin(){
+      // تصفير كامل للجلسة الجديدة — لا يُكمّل على بيانات جلسة سابقة أبدًا
+      S.samples=[]; S.marks=[]; S.gpsTrack=[]; S.steps=0; S.x=0; S.y=0;
+      S.hzActual=null; S._lastStep=null; S._magBuf=[]; S._magWin=[];
+      S.gpsTrack=S.gpsTrack||[];
+      try{ if(LINE)LINE.setLatLngs([]); if(MARKERS)MARKERS.clearLayers(); }catch(e){}
+      $('sess').textContent='(جلسة جديدة — بتسجّل دلوقتي…)'; $('bExport').disabled=true;
+      S.state='recording';S.started=Date.now();S.elapsedMs=0;S.pausedAt=null;S.mode=S.mode||'sensors_only_v1';
       S.confidence= S.mode==='arcore_v1' ? 'MEDIUM (ARCore pose, VIO)' : 'LOW (مستشعرات فقط، بلا ARCore)';S.issues=[];
       document.querySelectorAll('button').forEach(b=>b.disabled=false);$('bStart').disabled=true;
       log('▷ تسجِيل… مشwalker حول المسار والبدء بوضع العلامات.')},
@@ -304,7 +312,9 @@ null
       localStorage.setItem('uniwalk_session_'+S.started,JSON.stringify(s));
       $('sess').textContent=JSON.stringify(s,null,1);$('bExport').disabled=false;
       updateSavedList();
-      log('■ تم الإيقاف والحفظ محليًا ✓ (عدد الجلسات المحفوظة: '+savedCount()+') — راجع JSON أدناه أو صدّريه.')},
+      // تجهيز الأزرار لجلسة جديدة: ابدأ متاح، أدوات التسجيل مقفولة
+      $('bStart').disabled=false; $('bPause').disabled=true; $('bResume').disabled=true; $('bStop').disabled=true;
+      log('■ تم الإيقاف والحفظ محليًا ✓ (عدد الجلسات المحفوظة: '+savedCount()+') — اضغطي «ابدأ» لجلسة جديدة. راجع JSON أدناه أو صدّريه.')},
     savedCount(){return Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).length},
     mark(){
       const type=$('markType').value;
