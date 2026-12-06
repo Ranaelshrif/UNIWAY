@@ -91,8 +91,9 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
 
 <div class="card">
   <h2>الحفظ المحلي والتصريف</h2>
+  <div id="savedList" style="margin:6px 0;font-weight:600">…</div>
   <ul>
-    <li>كل جلسة تُحفظ محليًا (localStorage) باسم `uniwalk_session_&lt;ts&gt;`.</li>
+    <li>كل جلسة تُحفظ محليًا (localStorage) باسم `uniwalk_session_&lt;ts&gt;` — <b>بمجرد الإيقاف، وم تلقائيًا</b>؛ التصدير خطوة إضافية اختيارية.</li>
     <li>تصدير JSON يحمل: `raw_observations` (بدون تنقية) + `marked_points` + `summary`، إضافةً إلى كل مؤشر ثقة.
     <li>سجّلات «درجة الثقة» تظهر كل شرط انخفاض دقة (إذن، نظائر الجهاز، ضعف الإشارة).</li>
   </ul>
@@ -103,7 +104,7 @@ const WM=(()=>{
   const S={state:'idle',samples:[],marks:[],stride:0.70,floor:'ground',building:'literary',
            gpsTrack:[],gps:{lat:null,lng:null,acc:null,ts:0},
            x:0,y:0,heading:0,started:null,pausedAt:null,elapsedMs:0,
-           stepPeakThreshold:1.15,gravity:9.81,hz:12,confidence:'unknown',issues:[]};
+           stepPeakThreshold:1.0,gravity:9.81,hz:12,hzActual:null,confidence:'unknown',issues:[]};
   const $=id=>document.getElementById(id);
   function log(m){$('status').textContent=m;$('status2').textContent=
     `الحالة: ${S.state} · عينات: ${S.samples.length} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) · اتجاه: ${(S.heading*180/Math.PI%360).toFixed(0)}° · الثقة: ${S.confidence}`}
@@ -128,17 +129,36 @@ const WM=(()=>{
   }
   function onMotion(ev){
     if(S.state!=='recording')return;
-    const a=ev.accelerationIncludingGravity||{}; const acc=[a.x||0,a.y||0,a.z||0];
-    const mag=Math.hypot(acc[0],acc[1],acc[2]); const dv=Math.abs(mag-(S._lastMag||S.gravity));
-    S._lastMag=mag;
-    // كشف خطوة: قمة عابرة
+    const a=ev.accelerationIncludingGravity||{};
+    const mag=Math.hypot(a.x||0,a.y||0,a.z||0);
+    if(!mag)return;
     const t=Date.now();
-    if(dv>S.stepPeakThreshold && (!S._lastStep||t-S._lastStep>250)){
-      S._lastStep=t; S.steps=(S.steps||0)+1;
-      S.x+=Math.sin(S.heading)*S.stride; S.y+=-(Math.cos(S.heading))*S.stride;
-      S.samples.push({t_ms:relNow(),dx_m:S.stride,step:true,mag:+mag.toFixed(3)});
-    } else if(S.samples.length===0 || t-S.samples[S.samples.length-1].t_ms>400){
-      S.samples.push({t_ms:relNow(),mag:+mag.toFixed(3)});
+    // قياس معدل العينات الفعلي (تشخيصي — WebView قد يرسل بمعدل أعلى/أقل بكثير من المفترض)
+    if(S._lastMotionT&&t>S._lastMotionT&&t-S._lastMotionT<2000){
+      const hz=1000/(t-S._lastMotionT);
+      S.hzActual=S.hzActual?S.hzActual*0.95+hz*0.05:hz;
+    }
+    S._lastMotionT=t;
+    // تنعيم بسيط (متوسط 3 عينات) لقتل التشويش
+    S._magBuf=S._magBuf||[]; S._magBuf.push(mag); if(S._magBuf.length>3)S._magBuf.shift();
+    const sm=S._magBuf.reduce((x,y)=>x+y,0)/S._magBuf.length;
+    // نافذة متحركة للعتبة التكيفية (12 عينة مُنعّمة)
+    S._magWin=S._magWin||[]; S._magWin.push(sm); if(S._magWin.length>12)S._magWin.shift();
+    const mean=S._magWin.reduce((x,y)=>x+y,0)/S._magWin.length;
+    const n=S._magWin.length;
+    // كشف قمة محلية: العينة السابقة كانت أعلى من جارتيها وبعيدتك عن المتوسط بالعتبة
+    if(n>=3){
+      const prev1=S._magWin[n-2], prev2=S._magWin[n-3];
+      const isPeak=prev1>prev2&&prev1>sm;
+      const amp=prev1-mean;
+      if(isPeak&&amp>S.stepPeakThreshold&&(!S._lastStep||t-S._lastStep>280)){
+        S._lastStep=t; S.steps=(S.steps||0)+1;
+        S.x+=Math.sin(S.heading)*S.stride; S.y+=-(Math.cos(S.heading))*S.stride;
+        S.samples.push({t_ms:relNow(),dx_m:S.stride,step:true,mag:+prev1.toFixed(3)});
+      }
+    }
+    if(S.samples.length===0 || t-S.samples[S.samples.length-1].t_ms>400){
+      S.samples.push({t_ms:relNow(),mag:+sm.toFixed(3)});
     }
   }
   function orient(ev){
@@ -270,11 +290,15 @@ const WM=(()=>{
     stop(){ if(S.state==='idle')return; gpsStop(); if(S.state==='recording')S.elapsedMs+=Date.now()-S.started;
       S.state='stopped';
       const s=snapshot(); s.summary={steps:S.steps||0,distance_est_m:((S.steps||0)*S.stride).toFixed(2),
-        points_raw:S.samples.length,drift_note:'بدون تصحيح INERTIAL؛ الانحراف {y} بالنسبة لكل خطوة (خطوة-يال نظرياً 2-5% بلا تصحيح).',
+        points_raw:S.samples.length,sensor_hz_est:S.hzActual?+S.hzActual.toFixed(1):null,
+        gps_fixes:S.gpsTrack.length,
+        drift_note:'بدون تصحيح INERTIAL؛ الانحراف {y} بالنسبة لكل خطوة (خطوة-يال نظرياً 2-5% بلا تصحيح).',
         session_id:'sess_'+S.started};
       localStorage.setItem('uniwalk_session_'+S.started,JSON.stringify(s));
       $('sess').textContent=JSON.stringify(s,null,1);$('bExport').disabled=false;
-      log('■ تم الإيقاف والحفظ محليًا. راجع JSON أدناه.')},
+      updateSavedList();
+      log('■ تم الإيقاف والحفظ محليًا ✓ (عدد الجلسات المحفوظة: '+savedCount()+') — راجع JSON أدناه أو صدّريه.')},
+    savedCount(){return Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).length},
     mark(){
       const type=$('markType').value;
       const fresh=S.gps.lat!=null&&(Date.now()-S.gps.ts<8000);
@@ -288,12 +312,24 @@ const WM=(()=>{
       const blob=new Blob([txt],{type:'application/json'});
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);
       a.download='uniwalk_session_'+(S.started||'x')+'.json';a.click()},
-    wipe(){Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).forEach(k=>localStorage.removeItem(k));$('sess').textContent='(مُسِحَ)';log('تم مسح كل الجلسات المحفوظة')},
+    wipe(){Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).forEach(k=>localStorage.removeItem(k));$('sess').textContent='(مُسِحَ)';updateSavedList();log('تم مسح كل الجلسات المحفوظة')},
     S};
   return API;
 })();
+// عدّاد الجلسات المحفوظة — إثبات مرئي أن التسجيل اتحفظ
+function savedCount(){return Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).length}
+function updateSavedList(){
+  const keys=Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).sort();
+  const el=document.getElementById('savedList');
+  if(!keys.length){el.textContent='📂 لا جلسات محفوظة بعد';return}
+  el.textContent='📂 جلسات محفوظة على الجهاز: '+keys.length+' — '+keys.map(k=>{
+    const ts=k.replace('uniwalk_session_','');
+    const d=new Date(+ts); return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  }).join(' · ');
+}
+updateSavedList();
 // حدّث المنظر دوريًا
 setInterval(()=>{const S=WM.S;if(S.state==='paused')return;document.getElementById('status2').textContent=
-  `الحالة: ${S.state} · عينات: ${S.samples.length} · خطوات: ${S.steps||0} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) م · GPS: ${S.gps.lat!=null?(S.gps.lat.toFixed(5)+', '+S.gps.lng.toFixed(5)+' ±'+S.gps.acc+'م'):"بلا إصلاح"} · الثقة: ${S.confidence}`},500);
+  `الحالة: ${S.state} · عينات: ${S.samples.length} · خطوات: ${S.steps||0} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) م · GPS: ${S.gps.lat!=null?(S.gps.lat.toFixed(5)+', '+S.gps.lng.toFixed(5)+' ±'+S.gps.acc+'م'):"بلا إصلاح"} · معدل الاستشعار: ${S.hzActual?S.hzActual.toFixed(0)+'/ث':'؟'} · الثقة: ${S.confidence}`},500);
 </script>
 </body></html>
