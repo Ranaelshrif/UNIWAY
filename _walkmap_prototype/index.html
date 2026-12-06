@@ -71,8 +71,9 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
 <div class="card">
   <h2>خريطة حية — مسار GPS وعلاماتك على أرض حقيقية</h2>
   <div id="mapwrap">
-    <div id="map" style="display:none;height:340px;border-radius:12px"></div>
-    <div class="badge">بلاطات الخريطة من OpenStreetMap (مجاني بلا مفتاح) — العرض يحتاج إنترنت؛ التسجيل نفسه يعمل بدون إنترنت طبيعي.</div>
+    <div id="liveLoc" style="padding:8px 10px;border-radius:10px;background:#eef4ff;font-weight:bold;margin-bottom:6px">📍 موقعي الحي: بانتظار أول إصلاح… (تفتح الصفحة وتشتغل تلقائيًا)</div>
+    <div id="map" style="height:340px;border-radius:12px"></div>
+    <div class="badge" style="margin-top:6px">بلاطات الخريطة من OpenStreetMap (مجاني بلا مفتاح) — العرض يحتاج إنترنت؛ التسجيل نفسه يعمل بدون إنترنت طبيعي. الخريطة بتوريك موقعك الحي دايمًا — والتسجيل يبدأ بزر «ابدأ».</div>
   </div>
 </div>
 
@@ -153,14 +154,16 @@ const WM=(()=>{
 
   // ————— تتبع GPS الحي (Capacitor يوجّه navigator.geolocation إلى البرنامج الأصلي) —————
   function onGpsPos(p){
-    if(S.state!=='recording')return;
-    const t=Date.now(); const last=S.gpsTrack[S.gpsTrack.length-1];
-    if(last && t-last.wall_ms<1000)return; // خفض الإنتاج: إصلاح/ثانية
+    const t=Date.now();
+    // الموقع الحي يُحدّث دايمًا (حتى بلا تسجيل) — المسار فقط يتسجل أثناء الجلسة
     S.gps={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),
            acc:p.coords.accuracy?+p.coords.accuracy.toFixed(1):null,ts:t};
+    try{updateMap()}catch(e){}
+    if(S.state!=='recording')return;
+    const last=S.gpsTrack[S.gpsTrack.length-1];
+    if(last && t-last.wall_ms<1000)return; // خفض الإنتاج: إصلاح/ثانية
     S.gpsTrack.push({t_ms:relNow(),wall_ms:t,lat:S.gps.lat,lng:S.gps.lng,acc_m:S.gps.acc,
       alt_m:p.coords.altitude!=null?+p.coords.altitude.toFixed(1):null});
-    try{updateMap()}catch(e){}
   }
   function onGpsErr(e){ if(!S._gpsErrLogged){S._gpsErrLogged=true;S.issues.push('gps_error:'+(e.code||'?'));
     log('⚠️ GPS غير متاح ('+(e.message||e.code||'?')+') — التسجيل مستمر بمستشعرات فقط.')} }
@@ -189,7 +192,9 @@ const WM=(()=>{
     LINE=L.polyline([],{color:'#2f6fd6',weight:4,opacity:.85}).addTo(MAP);
     MARKERS=L.layerGroup().addTo(MAP);
   }
+  function setLiveLoc(txt,ok){const el=$('liveLoc');if(el){el.textContent=txt;el.style.background=ok?'#e7f6ec':'#fff3e0'}}
   function updateMap(){
+    if(S.gps.lat!=null) setLiveLoc('📍 موقعي الحي: '+S.gps.lat.toFixed(5)+', '+S.gps.lng.toFixed(5)+' — دقة ±'+(S.gps.acc||'?')+'م', (S.gps.acc||99)<25);
     if(!window.L)return; ensureMap(); if(!MAP||S.gps.lat==null)return;
     const p=[S.gps.lat,S.gps.lng];
     if(!MKR){MKR=L.circleMarker(p,{radius:8,color:'#b91c1c',fillColor:'#ef4444',fillOpacity:.95}).addTo(MAP);MAP.setView(p,18)}
@@ -203,6 +208,7 @@ const WM=(()=>{
     if(m.lat!=null) L.circleMarker([m.lat,m.lng],{radius:6,color:'#7f1d1d',fillColor:'#f97316',fillOpacity:1}).bindTooltip(m.type+' @±'+(m.acc_m||'?')+'م').addTo(MARKERS);
   }
   loadLeaflet(ensureMap); // جرّب التحميل أول الصفحة — الفشل آمن
+  gpsStart(); // الموقع الحي يشتغل فور فتح الصفحة — قبل أي تسجيل
 
 
   // ————— ARCore pose (داخل APK فقط، عبر plugin Capacitor المعزول) —————
