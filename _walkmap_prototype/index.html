@@ -69,6 +69,14 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
 </div>
 
 <div class="card">
+  <h2>خريطة حية — مسار GPS وعلاماتك على أرض حقيقية</h2>
+  <div id="mapwrap">
+    <div id="map" style="display:none;height:340px;border-radius:12px"></div>
+    <div class="badge">بلاطات الخريطة من OpenStreetMap (مجاني بلا مفتاح) — العرض يحتاج إنترنت؛ التسجيل نفسه يعمل بدون إنترنت طبيعي.</div>
+  </div>
+</div>
+
+<div class="card">
   <h2>وضعية الجلسة</h2>
   <div id="status2">—</div>
 </div>
@@ -152,6 +160,7 @@ const WM=(()=>{
            acc:p.coords.accuracy?+p.coords.accuracy.toFixed(1):null,ts:t};
     S.gpsTrack.push({t_ms:relNow(),wall_ms:t,lat:S.gps.lat,lng:S.gps.lng,acc_m:S.gps.acc,
       alt_m:p.coords.altitude!=null?+p.coords.altitude.toFixed(1):null});
+    try{updateMap()}catch(e){}
   }
   function onGpsErr(e){ if(!S._gpsErrLogged){S._gpsErrLogged=true;S.issues.push('gps_error:'+(e.code||'?'));
     log('⚠️ GPS غير متاح ('+(e.message||e.code||'?')+') — التسجيل مستمر بمستشعرات فقط.')} }
@@ -159,6 +168,41 @@ const WM=(()=>{
       S._gpsWatch=navigator.geolocation.watchPosition(onGpsPos,onGpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
     } else { S.issues.push('no_geolocation_api'); } }
   function gpsStop(){ if(S._gpsWatch!=null&&navigator.geolocation){navigator.geolocation.clearWatch(S._gpsWatch);S._gpsWatch=null} }
+
+  // ————— الخريطة الحية (Leaflet + OpenStreetMap — تحميل كسول، فشلها لا يوقف التسجيل) —————
+  let MAP=null,MKR=null,ACC=null,LINE=null,MARKERS=null;
+  function loadLeaflet(cb){
+    if(MAP){cb();return}
+    if(!window.L){
+      const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
+      const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      s.onload=cb;
+      s.onerror=()=>{const w=$('mapwrap');if(w)w.innerHTML='<div class="warnbox">الخريطة الحية غير متاحة (لا إنترنت) — التسجيل مستمر طبيعي بدونها.</div>'};
+      document.head.appendChild(s);
+    } else cb();
+  }
+  function ensureMap(){
+    if(MAP||!window.L)return;
+    const el=$('map'); if(!el)return; el.style.display='block';
+    MAP=L.map('map').setView([30.0808,31.3287],17);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MAP);
+    LINE=L.polyline([],{color:'#2f6fd6',weight:4,opacity:.85}).addTo(MAP);
+    MARKERS=L.layerGroup().addTo(MAP);
+  }
+  function updateMap(){
+    if(!window.L)return; ensureMap(); if(!MAP||S.gps.lat==null)return;
+    const p=[S.gps.lat,S.gps.lng];
+    if(!MKR){MKR=L.circleMarker(p,{radius:8,color:'#b91c1c',fillColor:'#ef4444',fillOpacity:.95}).addTo(MAP);MAP.setView(p,18)}
+    else MKR.setLatLng(p);
+    if(!ACC)ACC=L.circle(p,{radius:(S.gps.acc||15),color:'#2f6fd6',weight:1,fillOpacity:.08}).addTo(MAP);
+    else {ACC.setLatLng(p);ACC.setRadius(S.gps.acc||15)}
+    LINE.setLatLngs(S.gpsTrack.map(g=>[g.lat,g.lng]));
+  }
+  function addMarkToMap(m){
+    if(!window.L||!MAP)return;
+    if(m.lat!=null) L.circleMarker([m.lat,m.lng],{radius:6,color:'#7f1d1d',fillColor:'#f97316',fillOpacity:1}).bindTooltip(m.type+' @±'+(m.acc_m||'?')+'م').addTo(MARKERS);
+  }
+  loadLeaflet(ensureMap); // جرّب التحميل أول الصفحة — الفشل آمن
 
 
   // ————— ARCore pose (داخل APK فقط، عبر plugin Capacitor المعزول) —————
@@ -232,6 +276,7 @@ const WM=(()=>{
         lat:fresh?S.gps.lat:null,lng:fresh?S.gps.lng:null,acc_m:fresh?S.gps.acc:null,
         geo_source:fresh?'gps_fix_recent':'no_gps_fix',
         confidence:fresh?('GPS_GEOTAGGED (±'+S.gps.acc+'م)'):'ASSUMED_POSITION (آخر إحداثية لحظية)'});
+      try{addMarkToMap(S.marks[S.marks.length-1])}catch(e){}
       log('✔ علامة '+type+' مسجلة'+(fresh?(' @ GPS ±'+S.gps.acc+'م'):' (بلا إصلاح GPS)'))},
     export(){const txt=$('sess').textContent;if(!txt||txt==='(لا جلسة بعد)')return;
       const blob=new Blob([txt],{type:'application/json'});
