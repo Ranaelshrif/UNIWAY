@@ -106,7 +106,9 @@
   --hero-card-badge-text: #FFF9EF;
 
   /* Map Canvas Background */
-  --map-canvas-bg: #FFFFFF;
+  --map-canvas-bg: #E9EBEE;
+  /* Google-style: رمادي المباني المصمت على الخريطة العامة */
+  --map-bld-fill: #ADB3BC;
 }
 
 .dark, [data-theme="dark"] {
@@ -165,6 +167,8 @@
 
   /* Map Canvas Background */
   --map-canvas-bg: #1F2130;
+  /* رمادي المباني في الوضع الداكن */
+  --map-bld-fill: #4A4F5E;
 }
 
 body {
