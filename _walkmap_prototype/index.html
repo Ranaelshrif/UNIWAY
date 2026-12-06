@@ -29,6 +29,7 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
 
 <div class="warnbox">
 ⚠️ هذا النموذج يعمل حاليًا بمستشعرات المتصفح/WebView فقط (الحركة والخطى) — <b>لا يستخدم الكاميرا ولا ARCore</b> حتى توفر التهيئة المطلوبة (انظر التقرير). القياسات الموثقة هنا «مرشَّحة للتحقق ميدانيًا» وليست ملاحةَ نهائيةً.
+<br>✅ <b>يُسجِّل مسار GPS حي</b> — للمسارات الخارجية (بوابة → مبنى) بإحداثيات حقيقية، وكل علامة تُوسم بإحداثياتها عند توفر إصلاح حديث (±دقة المتر).
 </div>
 
 <div class="card">
@@ -39,7 +40,7 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
       <option value="f2">الثاني</option><option value="f3">الثالث</option><option value="f4">الرابع</option>
     </select></div>
   <div class="field"><label>المبنى</label>
-    <select id="building"><option value="annex">الملحق</option><option value="main">الرئيسي</option><option value="labs">المعامل</option><option value="literary">الأدبي</option><option value="city">المدينة</option></select></div>
+    <select id="building"><option value="annex">الملحق</option><option value="main">الرئيسي</option><option value="labs">المعامل</option><option value="literary">الأدبي</option><option value="city">المدينة</option><option value="campus">خارجي — طرق الحرم (بوابات/مسارات)</option></select></div>
   <div class="field"><label>المشوّاة (م/خطوة)</label>
     <input id="stride" type="number" step="0.01" value="0.70" min="0.3" max="1.2">
     <span class="badge">فرضية معروفة — تُصَحَّح لاحقًا بالقياس</span></div>
@@ -59,6 +60,8 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
       <option value="entrance">مدخل</option><option value="door">باب</option>
       <option value="corridor">ممر</option><option value="stairs">سلم</option>
       <option value="elevator">مصعد</option><option value="note">ملاحظة</option>
+      <option value="gate">بوابة خارجية</option><option value="path">مسار خارجي</option>
+      <option value="junction">تقاطع طرق</option>
     </select>
     <button onclick="WM.mark()" style="background:var(--ok)">علّم النقطة هنا</button>
   </div>
@@ -89,6 +92,7 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
 <script>
 const WM=(()=>{
   const S={state:'idle',samples:[],marks:[],stride:0.70,floor:'ground',building:'literary',
+           gpsTrack:[],gps:{lat:null,lng:null,acc:null,ts:0},
            x:0,y:0,heading:0,started:null,pausedAt:null,elapsedMs:0,
            stepPeakThreshold:1.15,gravity:9.81,hz:12,confidence:'unknown',issues:[]};
   const $=id=>document.getElementById(id);
@@ -103,9 +107,12 @@ const WM=(()=>{
       floor_id:S.floor, session_id_suffix:Date.now(),
       stride_assumption_m:S.stride,
       scale_calibration:'UNVERIFIED (طول الخطوة فرضية؛ المقياس الحقيقي غير مُثبت)',
-      note:'وضع Geo لا يُستخدم هنا — حالياMovement يقتصر على: acclerometer+orientation.',
+      note:'GPS يُسجَّل في gps_track لكل إصلاح + العلامات تُوسم بإحداثيات جغرافية عند توفر إصلاح حديث؛ الحركة الداخلية تبقى inertial إضافةً.',
       confidence:S.confidence, issues:S.issues,
       raw_observations:S.samples, marks:S.marks,
+      gps_track:S.gpsTrack,
+      gps_summary:{fixes:S.gpsTrack.length,last_lat:S.gps.lat,last_lng:S.gps.lng,last_acc_m:S.gps.acc,
+        geo_note:'GPS خام لكل إصلاح — المسارات الخارجية (بوابة→مبنى) مسندة لإحداثيات حقيقية؛ المسار الداخلي يظل inertial نسبياً'},
       tracker_mode: S.mode || (AR?'arcore_v1':'sensors_only_v1'),
       arcore:{supported:!!AR, camera_permission:'requested_only_on_explicit_start', background:false},
       no_camera_recording:true, no_image_upload:true}
@@ -136,6 +143,23 @@ const WM=(()=>{
   window.addEventListener('devicemotion',onMotion);
   window.addEventListener('deviceorientation',orient);
 
+  // ————— تتبع GPS الحي (Capacitor يوجّه navigator.geolocation إلى البرنامج الأصلي) —————
+  function onGpsPos(p){
+    if(S.state!=='recording')return;
+    const t=Date.now(); const last=S.gpsTrack[S.gpsTrack.length-1];
+    if(last && t-last.wall_ms<1000)return; // خفض الإنتاج: إصلاح/ثانية
+    S.gps={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),
+           acc:p.coords.accuracy?+p.coords.accuracy.toFixed(1):null,ts:t};
+    S.gpsTrack.push({t_ms:relNow(),wall_ms:t,lat:S.gps.lat,lng:S.gps.lng,acc_m:S.gps.acc,
+      alt_m:p.coords.altitude!=null?+p.coords.altitude.toFixed(1):null});
+  }
+  function onGpsErr(e){ if(!S._gpsErrLogged){S._gpsErrLogged=true;S.issues.push('gps_error:'+(e.code||'?'));
+    log('⚠️ GPS غير متاح ('+(e.message||e.code||'?')+') — التسجيل مستمر بمستشعرات فقط.')} }
+  function gpsStart(){ if(navigator.geolocation){
+      S._gpsWatch=navigator.geolocation.watchPosition(onGpsPos,onGpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+    } else { S.issues.push('no_geolocation_api'); } }
+  function gpsStop(){ if(S._gpsWatch!=null&&navigator.geolocation){navigator.geolocation.clearWatch(S._gpsWatch);S._gpsWatch=null} }
+
 
   // ————— ARCore pose (داخل APK فقط، عبر plugin Capacitor المعزول) —————
   let AR=null;
@@ -164,7 +188,7 @@ const WM=(()=>{
   // — إذا الوด ARCORE plugin متاح: أسأل أولًا isSupported + requestCameraPermission ثم start واربط الأحداث.
   // — واحديا fallback sensors (ومصنف LOW).
   const API={
-    async start(){sess();
+    async start(){sess(); gpsStart();
       if(AR){ // مسار ARCore — إذن كاميرا بطلق عند الضغط "ابدأ" فقط، ولمس back/background
         try{
           const sup=await AR.isSupported();
@@ -193,7 +217,7 @@ const WM=(()=>{
       log('▷ تسجِيل… مشwalker حول المسار والبدء بوضع العلامات.')},
     pause(){if(S.state!=='recording')return;S.state='paused';S.pausedAt=Date.now();S.elapsedMs+=Date.now()-S.started;log('⏸ إيقاف مؤقت')},
     resume(){if(S.state!=='paused')return;S.state='recording';S.started=Date.now();S.pausedAt=null;log('▶ استئناف')},
-    stop(){ if(S.state==='idle')return; if(S.state==='recording')S.elapsedMs+=Date.now()-S.started;
+    stop(){ if(S.state==='idle')return; gpsStop(); if(S.state==='recording')S.elapsedMs+=Date.now()-S.started;
       S.state='stopped';
       const s=snapshot(); s.summary={steps:S.steps||0,distance_est_m:((S.steps||0)*S.stride).toFixed(2),
         points_raw:S.samples.length,drift_note:'بدون تصحيح INERTIAL؛ الانحراف {y} بالنسبة لكل خطوة (خطوة-يال نظرياً 2-5% بلا تصحيح).',
@@ -203,8 +227,12 @@ const WM=(()=>{
       log('■ تم الإيقاف والحفظ محليًا. راجع JSON أدناه.')},
     mark(){
       const type=$('markType').value;
-      S.marks.push({type,t_ms:relNow(),x_m:S.x,y_m:S.y,confidence:'ASSUMED_POSITION (آخر إحداثية لحظية)'});
-      log('✔ علامة '+type+' مسجلة')},
+      const fresh=S.gps.lat!=null&&(Date.now()-S.gps.ts<8000);
+      S.marks.push({type,t_ms:relNow(),x_m:S.x,y_m:S.y,
+        lat:fresh?S.gps.lat:null,lng:fresh?S.gps.lng:null,acc_m:fresh?S.gps.acc:null,
+        geo_source:fresh?'gps_fix_recent':'no_gps_fix',
+        confidence:fresh?('GPS_GEOTAGGED (±'+S.gps.acc+'م)'):'ASSUMED_POSITION (آخر إحداثية لحظية)'});
+      log('✔ علامة '+type+' مسجلة'+(fresh?(' @ GPS ±'+S.gps.acc+'م'):' (بلا إصلاح GPS)'))},
     export(){const txt=$('sess').textContent;if(!txt||txt==='(لا جلسة بعد)')return;
       const blob=new Blob([txt],{type:'application/json'});
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -215,6 +243,6 @@ const WM=(()=>{
 })();
 // حدّث المنظر دوريًا
 setInterval(()=>{const S=WM.S;if(S.state==='paused')return;document.getElementById('status2').textContent=
-  `الحالة: ${S.state} · عينات: ${S.samples.length} · خطوات: ${S.steps||0} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) م · الثقة: ${S.confidence}`},500);
+  `الحالة: ${S.state} · عينات: ${S.samples.length} · خطوات: ${S.steps||0} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) م · GPS: ${S.gps.lat!=null?(S.gps.lat.toFixed(5)+', '+S.gps.lng.toFixed(5)+' ±'+S.gps.acc+'م'):"بلا إصلاح"} · الثقة: ${S.confidence}`},500);
 </script>
 </body></html>

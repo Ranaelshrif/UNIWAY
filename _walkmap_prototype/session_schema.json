@@ -1,24 +1,26 @@
 {
-  "schema": "uniwalk.session.v1",
-  "description": "جلسة مسار مشي ميداني — الحقول الموثقة. raw_observations تُحفظ كما هي دون تنقية؛ لا شيء يُحرك في خرائط الإنتاج بناءً عليها.",
-  "fields": {
-    "session_id": "string — فريد (timestamp)",
-    "building_id": "string — literary | annex | ... (أسماء موجودة في النظام الحالي فقط)",
-    "floor_id": "string — ground | f1 | f2 | f3 | f4 (كما في معرفات الطوابق الحالية)",
-    "started_at_ms": "number — epoch ms",
-    "elapsed_ms": "number — مدة التسجيل الفعلية (بلا فترات الإيقاف المؤقت)",
-    "tracker_mode": "string — 'sensors_only_v1' (الحالة الراهنة) | 'arcore_v1' (مستقبلاً إن توفّر وتم تفعيله وحّدًا)",
-    "stride_assumption_m": "number — طول الخطوة المفترض (فرضية مُعلَنة، تُعاد معايرتها بمقياس ميداني)",
-    "scale_calibration": "string — إجباريًا يبدأ UNVERIFIED؛ يتحول فقط بعد قياس ميداني مُدقَّق",
-    "confidence": "string — ثقة وسيط: LOW/MEDIUM/DENIED/UNSUPPORTED",
-    "issues": "array — مشاكل الجلسة (motion_permission_denied, low_light, tracking_lossكان...)",
-    "raw_observations": "array — عينات خام مؤقتة: {t_ms, mag?, dx_m?, step?} — بلا أي تنقية أو تفسير إضافي",
-    "marks": "array — علامات يدوية {type: entrance|door|corridor|stairs|elevator|note, t_ms, x_m, y_m, confidence}",
-    "summary": "object — steps, distance_est_m, drift_note (نص صور: الانحراف مقدَّر لا مُقاسًا), session_id"
-  },
-  "restrictions": [
-    "لا تُكتب الجلسات في Supabase — حفظ محلي + تصدير JSON فقط (خارج الإنتاج).",
-    "ليست بديلاً للقياس الميداني؛ هي مساعد مسح (survey aid).",
-    "لا يُسمح بإحياء أي مبنى/طابق من هذا النمط — تظهر كطبقة overlay مراجعة بشرية فقط."
-  ]
+ "schema": "uniwalk.session.v1",
+ "description": "جلسة مسار مشي ميداني — الحقول الموثقة. raw_observations تُحفظ كما هي دون تنقية؛ لا شيء يُحرك في خرائط الإنتاج بناءً عليها.",
+ "fields": {
+  "session_id": "string — فريد (timestamp)",
+  "building_id": "string — annex | main | labs | literary | city | campus (campus = جلسة خارجية: طرق الحرم والبوابات، بلا مبنى)",
+  "floor_id": "string — ground | f1 | f2 | f3 | f4 (كما في معرفات الطوابق الحالية)",
+  "started_at_ms": "number — epoch ms",
+  "elapsed_ms": "number — مدة التسجيل الفعلية (بلا فترات الإيقاف المؤقت)",
+  "tracker_mode": "string — 'sensors_only_v1' (الحالة الراهنة) | 'arcore_v1' (مستقبلاً إن توفّر وتم تفعيله وحّدًا)",
+  "stride_assumption_m": "number — طول الخطوة المفترض (فرضية مُعلَنة، تُعاد معايرتها بمقياس ميداني)",
+  "scale_calibration": "string — إجباريًا يبدأ UNVERIFIED؛ يتحول فقط بعد قياس ميداني مُدقَّق",
+  "confidence": "string — ثقة وسيط: LOW/MEDIUM/DENIED/UNSUPPORTED",
+  "issues": "array — مشاكل الجلسة (motion_permission_denied, low_light, tracking_lossكان...)",
+  "raw_observations": "array — عينات خام مؤقتة: {t_ms, mag?, dx_m?, step?} — بلا أي تنقية أو تفسير إضافي",
+  "marks": "array — علامات يدوية {type: entrance|door|corridor|stairs|elevator|gate|path|junction|note, t_ms, x_m, y_m, lat?, lng?, acc_m?, geo_source, confidence}",
+  "summary": "object — steps, distance_est_m, drift_note (نص صور: الانحراف مقدَّر لا مُقاسًا), session_id",
+  "gps_track": "array — إصلاحات GPS الخام: {t_ms, wall_ms, lat, lng, acc_m, alt_m} (خفض إنتاج 1/ثانية) — أساس المسارات الخارجية الجغرافية",
+  "marks_geo_note": "عند توفر إصلاح GPS حديث (أقل من 8 ثوان) تُوسم كل علامة بـ lat/lng/acc_m و geo_source='gps_fix_recent'؛ وإلا تُسجل بلا إحداثيات جغرافية (no_gps_fix)"
+ },
+ "restrictions": [
+  "لا تُكتب الجلسات في Supabase — حفظ محلي + تصدير JSON فقط (خارج الإنتاج).",
+  "ليست بديلاً للقياس الميداني؛ هي مساعد مسح (survey aid).",
+  "لا يُسمح بإحياء أي مبنى/طابق من هذا النمط — تظهر كطبقة overlay مراجعة بشرية فقط."
+ ]
 }
