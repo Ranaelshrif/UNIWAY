@@ -39,14 +39,14 @@ export default function UniwayLogo({
         <div className={`flex flex-col justify-center leading-tight ${orientation === 'vertical' ? 'text-center' : 'text-right'}`}>
           {showFacultyBadge && (
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-[#B8D6C3]/25 text-[#244b33] dark:text-[#B8D6C3] border border-[#B8D6C3]/40 leading-none">
+              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-[var(--bar-chip-bg)] text-[var(--bar-fg)] border border-white/20 leading-none">
                 جامعة عين شمس
               </span>
             </div>
           )}
 
           {showSubtitle && (
-            <p className="text-[10.5px] text-[#555870] dark:text-[#B9B5E8] font-bold mt-1 tracking-tight leading-snug">
+            <p className="text-[10.5px] text-[var(--bar-fg-muted)] font-bold mt-1 tracking-tight leading-snug">
               كلية البنات للآداب والعلوم والتربية
             </p>
           )}

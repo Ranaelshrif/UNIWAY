@@ -53,11 +53,19 @@
 
   /* App Semantic Colors: LIGHT THEME (Warm Cream Canvas) */
   --app-bg: #FFF9EF;
-  --app-bg-header: rgba(255, 249, 239, 0.95);
+  --app-bg-header: rgba(73, 53, 69, 0.95); /* #493545 غامق — الشعار الفاتح يظهر بوضوح */
   --app-surface: #FFFFFF;
   --app-surface-muted: #F5EFE4;
   --app-surface-subtle: #EFE8DA;
   --app-border: #E5DDCF;
+  /* شريط علوي/سفلي غامق — نصوصه وأيقوناته فاتحة */
+  --bar-fg: #F3E9E2;
+  --bar-fg-muted: #C8B4C0;
+  --bar-fg-active: #E4DFF5;
+  --bar-chip-bg: rgba(255, 249, 239, 0.14);
+  --bar-search-bg: rgba(255, 249, 239, 0.12);
+  --bar-search-fg: #F3E9E2;
+  --bar-search-muted: #C8B4C0;
   --app-border-subtle: #ECE4D7;
   --app-border-strong: #D5CBBA;
   --app-text: #303247;
@@ -109,6 +117,14 @@
   --app-surface-muted: #2E3145;
   --app-surface-subtle: #373A52;
   --app-border: #3A3D56;
+  /* الداكن: نفس الشريط الغامق — قيم مقاربة لما كان */
+  --bar-fg: #F3E9E2;
+  --bar-fg-muted: #A9A3B8;
+  --bar-fg-active: #E4DFF5;
+  --bar-chip-bg: rgba(255, 249, 239, 0.10);
+  --bar-search-bg: rgba(255, 249, 239, 0.08);
+  --bar-search-fg: #F3E9E2;
+  --bar-search-muted: #A9A3B8;
   --app-border-subtle: #454966;
   --app-border-strong: #53587A;
   --app-text: #F7F6FD;

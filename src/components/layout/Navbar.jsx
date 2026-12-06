@@ -16,10 +16,10 @@ export default function Navbar({
   onToggleTheme
 }) {
   return (
-    <header className="sticky top-0 z-30 bg-[var(--app-bg-header)]/95 backdrop-blur-md border-b border-[var(--app-border)] transition-colors">
+    <header className="sticky top-0 z-30 bg-[var(--app-bg-header)] backdrop-blur-md border-b border-black/20 transition-colors">
       <div className="max-w-md mx-auto px-4 h-[60px] flex items-center justify-between gap-2.5">
         {/* Brand Asset Lockup */}
-        <div className="min-w-0 flex-1 overflow-hidden">
+        <div className="min-w-0 flex-1 overflow-hidden text-[var(--bar-fg)]">
           <UniwayLogo size="md" showSubtitle={true} showFacultyBadge={true} />
         </div>
 
@@ -28,11 +28,11 @@ export default function Navbar({
           {/* Search Trigger */}
           <button
             onClick={onOpenSearch}
-            className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-[var(--app-surface)] hover:bg-[var(--app-surface-muted)] text-[var(--app-text)] flex items-center justify-center transition-colors border border-[var(--app-border)] active-press cursor-pointer"
+            className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-[var(--bar-search-bg)] hover:bg-white/20 text-[var(--bar-search-fg)] flex items-center justify-center transition-colors border border-white/15 active-press cursor-pointer"
             aria-label="بحث شامل في القاعات والجدول"
             title="بحث شامل في القاعات والجدول"
           >
-            <Search size={17} className="text-[var(--app-primary)]" />
+            <Search size={17} className="text-[var(--bar-search-fg)]" />
           </button>
 
           {/* Add Session Button on Schedule Tab */}

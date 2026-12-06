@@ -11,7 +11,7 @@ export default function BottomNav({ activeTab, onSelectTab }) {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--app-bg-header)]/95 backdrop-blur-md border-t border-[var(--app-border)] shadow-lg shadow-black/5 pb-[env(safe-area-inset-bottom)] transition-colors">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--app-bg-header)] backdrop-blur-md border-t border-black/25 shadow-lg shadow-black/10 pb-[env(safe-area-inset-bottom)] transition-colors">
       <div className="max-w-md mx-auto grid grid-cols-5 h-16">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -23,15 +23,15 @@ export default function BottomNav({ activeTab, onSelectTab }) {
               onClick={() => onSelectTab(tab.id)}
               className={`flex flex-col items-center justify-center min-h-[48px] py-1 transition-colors active-press cursor-pointer ${
                 isActive 
-                  ? 'text-[var(--app-primary)] font-bold' 
-                  : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)] font-medium'
+                  ? 'text-[var(--bar-fg-active)] font-bold' 
+                  : 'text-[var(--bar-fg-muted)] hover:text-[var(--bar-fg)] font-medium'
               }`}
               aria-label={tab.label}
             >
               <div 
                 className={`p-1.5 rounded-xl transition-all ${
                   isActive 
-                    ? 'bg-[var(--app-primary-light)] text-[var(--app-primary)] shadow-2xs' 
+                    ? 'bg-[var(--bar-chip-bg)] text-[var(--bar-fg-active)] shadow-2xs' 
                     : ''
                 }`}
               >
