@@ -19,9 +19,14 @@ input,select{flex:1;min-height:38px;border:1px solid #ccc;border-radius:8px;padd
 .warnbox{background:#fff4f4;border:1px solid #e5b3b3;border-radius:10px;padding:8px;font-size:12px;color:#7a1f1f}
 pre{background:#f0f0f7;padding:8px;border-radius:8px;overflow:auto;font-size:11px;direction:ltr;text-align:left;max-height:220px}
 ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d7a46;color:#fff;
+  padding:12px 18px;border-radius:12px;font-size:13px;font-weight:bold;box-shadow:0 4px 16px rgba(0,0,0,.3);
+  max-width:92%;text-align:center;display:none;direction:rtl}
+#toast.err{background:#b30000}
 </style>
 </head>
 <body>
+<div id="toast"></div>
 <p style="margin:0 0 6px"><button id="bBack" style="background:#666">← رجوع إلى التطبيق</button></p>
 <script>document.getElementById('bBack').onclick=function(){ location.href=location.origin+'/' || '/' };</script>
 <h1>UNIWAY — نموذج مسار المشي (معزول)</h1>
@@ -85,8 +90,9 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
 <div class="card">
   <h2>الجلسة الحالية (JSON)</h2>
   <pre id="sess">(لا جلسة بعد)</pre>
-  <button id="bExport" onclick="WM.export()" disabled>تصدير JSON (تنزيل)</button>
-  <button onclick="WM.wipe()" style="background:#777">مسح الجلسة المحفوظة محليًا</button>
+  <button id="bExport" onclick="WM.export()" disabled>تصدير JSON (حفظ في ملفات الجهاز)</button>
+  <button id="bExportAll" onclick="WM.exportAll()" disabled>تصدير كل الجلسات المحفوظة</button>
+  <button onclick="WM.wipe()" style="background:#777">مسح الجلسات المحفوظة محليًا</button>
 </div>
 
 <div class="card">
@@ -101,11 +107,12 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
 
 <script>
 const WM=(()=>{
+  const $=id=>document.getElementById(id);
   const S={state:'idle',samples:[],marks:[],stride:0.70,floor:'ground',building:'literary',
            gpsTrack:[],gps:{lat:null,lng:null,acc:null,ts:0},
            x:0,y:0,heading:0,started:null,pausedAt:null,elapsedMs:0,
            stepPeakThreshold:1.0,gravity:9.81,hz:12,hzActual:null,confidence:'unknown',issues:[]};
-  const $=id=>document.getElementById(id);
+null
   function log(m){$('status').textContent=m;$('status2').textContent=
     `الحالة: ${S.state} · عينات: ${S.samples.length} · إحداثية: (${S.x.toFixed(2)}, ${S.y.toFixed(2)}) · اتجاه: ${(S.heading*180/Math.PI%360).toFixed(0)}° · الثقة: ${S.confidence}`}
   function sess(){S.floor=document.getElementById("floor").value;S.building=document.getElementById("building").value;S.stride=parseFloat(document.getElementById("stride").value)||0.7}
@@ -309,18 +316,50 @@ const WM=(()=>{
       try{addMarkToMap(S.marks[S.marks.length-1])}catch(e){}
       log('✔ علامة '+type+' مسجلة'+(fresh?(' @ GPS ±'+S.gps.acc+'م'):' (بلا إصلاح GPS)'))},
     export(){const txt=$('sess').textContent;if(!txt||txt==='(لا جلسة بعد)')return;
-      const blob=new Blob([txt],{type:'application/json'});
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-      a.download='uniwalk_session_'+(S.started||'x')+'.json';a.click()},
+      API._save(txt,'uniwalk_session_'+(S.started||'x')+'.json')},
+    exportAll(){
+      const keys=Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).sort();
+      if(!keys.length){toast('لا توجد جلسات محفوظة للتصدير',true);return}
+      const all=keys.map(k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}).filter(Boolean);
+      API._save(JSON.stringify({schema:'uniwalk.sessions.batch.v1',count:all.length,
+        exported_at:new Date().toISOString(),sessions:all},null,1),
+        'uniwalk_sessions_all_'+Date.now()+'.json')},
+    _save(txt,fname){
+      const FS=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem;
+      if(FS){
+        FS.writeFile({path:fname,data:txt,directory:'DOCUMENTS',encoding:'UTF8',recursive:true})
+          .then(r=>{toast('✅ اتحفظ الملف في ملفات الجهاز: '+fname+((r&&r.uri)?(' — '+r.uri):''),false,6000);
+            try{navigator.vibrate&&navigator.vibrate([80,50,80])}catch(e){}})
+          .catch(e=>{
+            // محاولة بديلة في مجلد البيانات الخاص بالتطبيق
+            FS.writeFile({path:'walkmap/'+fname,data:txt,directory:'DATA',encoding:'UTF8',recursive:true})
+              .then(r=>toast('✅ اتحفظ داخل مجلد التطبيق: walkmap/'+fname,false,6000))
+              .catch(e2=>{toast('⚠️ فشل كتابة ��لملف — الجلسة محفوظة داخليًا على أي حال',true,6000);
+                S.issues.push('export_failed')});
+          });
+      } else {
+        const blob=new Blob([txt],{type:'application/json'});
+        const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+        a.download=fname;document.body.appendChild(a);a.click();a.remove();
+        toast('✅ بدأ تنزيل: '+fname,false,5000);
+      }
+    },
     wipe(){Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).forEach(k=>localStorage.removeItem(k));$('sess').textContent='(مُسِحَ)';updateSavedList();log('تم مسح كل الجلسات المحفوظة')},
     S};
   return API;
 })();
+// إشعار مرئي (Toast) — بيان صريح بما حدث للملف
+function toast(msg,isErr,ms){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className=isErr?'err':''; el.style.display='block';
+  clearTimeout(toast._t); toast._t=setTimeout(()=>{el.style.display='none'},ms||4000);
+}
 // عدّاد الجلسات المحفوظة — إثبات مرئي أن التسجيل اتحفظ
 function savedCount(){return Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).length}
 function updateSavedList(){
   const keys=Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).sort();
   const el=document.getElementById('savedList');
+  const ex=document.getElementById('bExportAll'); if(ex)ex.disabled=!keys.length;
   if(!keys.length){el.textContent='📂 لا جلسات محفوظة بعد';return}
   el.textContent='📂 جلسات محفوظة على الجهاز: '+keys.length+' — '+keys.map(k=>{
     const ts=k.replace('uniwalk_session_','');
