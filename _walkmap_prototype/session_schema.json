@@ -13,7 +13,7 @@
   "confidence": "string — ثقة وسيط: LOW/MEDIUM/DENIED/UNSUPPORTED",
   "issues": "array — مشاكل الجلسة (motion_permission_denied, low_light, tracking_lossكان...)",
   "raw_observations": "array — عينات خام مؤقتة: {t_ms, mag?, dx_m?, step?} — بلا أي تنقية أو تفسير إضافي",
-  "marks": "array — علامات يدوية {type: entrance|door|corridor|stairs|elevator|gate|path|junction|note, t_ms, x_m, y_m, lat?, lng?, acc_m?, geo_source, confidence}",
+  "marks": "array — علامات يدوية {type, label?, t_ms, x_m, y_m, lat?, lng?, acc_m?, geo_source, travel_heading_deg (اتجاه المشي), facing_deg (اتجاه نظر الهاتف), rel_facing_deg (0=قدامك/90=يسارك/270=يمينك — يفرّق الأبواب المتقابلة)}",
   "summary": "object — steps, distance_est_m, drift_note (نص صور: الانحراف مقدَّر لا مُقاسًا), session_id",
   "gps_track": "array — إصلاحات GPS الخام: {t_ms, wall_ms, lat, lng, acc_m, alt_m} (خفض إنتاج 1/ثانية) — أساس المسارات الخارجية الجغرافية",
   "marks_geo_note": "عند توفر إصلاح GPS حديث (أقل من 8 ثوان) تُوسم كل علامة بـ lat/lng/acc_m و geo_source='gps_fix_recent'؛ وإلا تُسجل بلا إحداثيات جغرافية (no_gps_fix)"

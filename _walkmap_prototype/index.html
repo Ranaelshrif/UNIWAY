@@ -70,6 +70,9 @@ ul{font-size:12px;color:var(--muted);margin:4px 0;padding-inline-start:18px}
     </select>
     <button onclick="WM.mark()" style="background:var(--ok)">علّم النقطة هنا</button>
   </div>
+  <div class="field"><label>اسم/رقم النقطة</label>
+    <input id="markLabel" placeholder="مثال: باب 101 يمين · تققاطع T شرقي · مدرج 4">
+  </div>
   <ul><li>كل علامة تتموضع على آخر إحداثية لحظية؛ بلا مسند تُسجَّل كـ“معلومة معلقة”.</li></ul>
 </div>
 
@@ -169,6 +172,7 @@ null
     }
   }
   function orient(ev){
+    if(ev.alpha!=null)S._alpha=ev.alpha; // محفوظة دائمًا (للتوجيه النسبي للعلامات)
     if(S.state!=='recording')return;
     const h=ev.alpha!=null?ev.alpha*(Math.PI/180):null;
     if(h!=null)S.heading=-h; // معكوس لمحاذاة الشمال الحقيقي (يدويًا ولن يُمَسّ بالخريطة)
@@ -233,7 +237,7 @@ null
   }
   function addMarkToMap(m){
     if(!window.L||!MAP)return;
-    if(m.lat!=null) L.circleMarker([m.lat,m.lng],{radius:6,color:'#7f1d1d',fillColor:'#f97316',fillOpacity:1}).bindTooltip(m.type+' @±'+(m.acc_m||'?')+'م').addTo(MARKERS);
+    if(m.lat!=null) L.circleMarker([m.lat,m.lng],{radius:6,color:'#7f1d1d',fillColor:'#f97316',fillOpacity:1}).bindTooltip((m.label||m.type)+' @±'+(m.acc_m||'?')+'م').addTo(MARKERS);
   }
   loadLeaflet(ensureMap); // جرّب التحميل أول الصفحة — الفشل آمن
   gpsStart(); // الموقع الحي يشتغل فور فتح الصفحة — قبل أي تسجيل
@@ -251,7 +255,7 @@ null
         trackingState:ev.trackingState, pixelIntensity:+ev.pixelIntensity.toFixed(3),
         trackingLost:ev.trackingLost, lowLight:ev.lowLight, failure:ev.failureReason||''});
       if(ev.trackingLost||ev.lowLight){
-        if(S.state==='recording'){ // إيقاف آمن (曜بف بدون claim دقة)
+        if(S.state==='recording'){ // إيقاف آمن (بف بدون claim دقة)
           S.state='unsure'; S.issues.push(ev.trackingLost?'arcore_tracking_loss':'arcore_low_light');
           $('#status').textContent='⚠️ '+ev.reasonText||'تتبع غير موثوق — إيقاف مؤقت (Pause). استخدم استئناف بعد تحسن.'
         }
@@ -318,13 +322,22 @@ null
     savedCount(){return Object.keys(localStorage).filter(k=>k.startsWith('uniwalk_session_')).length},
     mark(){
       const type=$('markType').value;
+      const label=($('markLabel').value||'').trim();
       const fresh=S.gps.lat!=null&&(Date.now()-S.gps.ts<8000);
-      S.marks.push({type,t_ms:relNow(),x_m:S.x,y_m:S.y,
+      const travelDeg=((S.heading*180/Math.PI)%360+360)%360;      // اتجاه مشيك
+      const facingDeg=S._alpha!=null?((360-S._alpha)%360):null;   // اتجاه نظر الهاتف
+      const relFacing=facingDeg==null?null:(((facingDeg-travelDeg)%360+360)%360);
+      S.marks.push({type,label:label||null,t_ms:relNow(),x_m:S.x,y_m:S.y,
+        travel_heading_deg:+travelDeg.toFixed(0),facing_deg:facingDeg!=null?+facingDeg.toFixed(0):null,
+        rel_facing_deg:relFacing!=null?+relFacing.toFixed(0):null,
         lat:fresh?S.gps.lat:null,lng:fresh?S.gps.lng:null,acc_m:fresh?S.gps.acc:null,
         geo_source:fresh?'gps_fix_recent':'no_gps_fix',
-        confidence:fresh?('GPS_GEOTAGGED (±'+S.gps.acc+'م)'):'ASSUMED_POSITION (آخر إحداثية لحظية)'});
+        confidence:fresh?('GPS_GEOTAGGED (\u00b1'+S.gps.acc+'م)'):'ASSUMED_POSITION (آخر إحداثية لحظية)'});
       try{addMarkToMap(S.marks[S.marks.length-1])}catch(e){}
-      log('✔ علامة '+type+' مسجلة'+(fresh?(' @ GPS ±'+S.gps.acc+'م'):' (بلا إصلاح GPS)'))},
+      const rel=relFacing==null?'':' · '+(relFacing>45&&relFacing<135?'على يسارك':relFacing>225&&relFacing<315?'على يمينك':'قدامك');
+      toast('✔ '+type+(label?(' «'+label+'»'):'')+' @ ('+S.x.toFixed(1)+', '+S.y.toFixed(1)+') م'+rel
+        +(fresh?(' · GPS ±'+S.gps.acc+'م'):' · بلا GPS'),false,2600);
+      log('✔ علامة '+(label||type)+' مسجلة')},
     export(){const txt=$('sess').textContent;if(!txt||txt==='(لا جلسة بعد)')return;
       API._save(txt,'uniwalk_session_'+(S.started||'x')+'.json')},
     exportAll(){
@@ -344,7 +357,7 @@ null
             // محاولة بديلة في مجلد البيانات الخاص بالتطبيق
             FS.writeFile({path:'walkmap/'+fname,data:txt,directory:'DATA',encoding:'UTF8',recursive:true})
               .then(r=>toast('✅ اتحفظ داخل مجلد التطبيق: walkmap/'+fname,false,6000))
-              .catch(e2=>{toast('⚠️ فشل كتابة ��لملف — الجلسة محفوظة داخليًا على أي حال',true,6000);
+              .catch(e2=>{toast('⚠️ فشل كتابة الملف — الجلسة محفوظة داخليًا على أي حال',true,6000);
                 S.issues.push('export_failed')});
           });
       } else {
