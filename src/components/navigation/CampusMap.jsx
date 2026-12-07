@@ -109,9 +109,28 @@ export default function CampusMap({
   const [focus, setFocus] = useState(null);        // {tx,ty,s,id} زوم متحرك
   const [zooming, setZooming] = useState(false);   // أثناء الحركة (يمنع النقر المزدوج)
   const [hoveredBuilding, setHoveredBuilding] = useState(null);
+  // طبقة CAD الحقيقية للحرم (خريطة الكلية كاملة الدور الأرضي — بتاع الإطار نفسه للكروكي)
+  const [campusGround, setCampusGround] = useState(null);
   const zoomTimerRef = useRef(null);
 
   useEffect(() => () => { if (zoomTimerRef.current) clearTimeout(zoomTimerRef.current); }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/maps/campus-ground.svg')
+      .then(r => r.text())
+      .then(t => {
+        if (!alive) return;
+        const inner = t
+          .replace(/^[\s\S]*?<svg[^>]*>/, '')
+          .replace(/<\/svg>\s*$/, '')
+          .replace(/<\?xml[^>]*\?>/g, '')
+          .replace(/<rect[^>]*\/>/, '');
+        setCampusGround(inner);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   // الموقع الحي: إسقاط معاير → نظرة عامة → كروكي (المطابقة التقاطية)
   const userCroquiPos = useMemo(() => {
@@ -297,7 +316,12 @@ export default function CampusMap({
                 );
               })}
 
-              {/* المباني: بصمات حقيقية — رمادي مصمت */}
+              {/* مخطط CAD الكامل للحرم (الدور الأرضي لكل المباني) — من ملف الـDXF الرسمي */}
+              {campusGround && (
+                <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: campusGround }} />
+              )}
+
+              {/* المباني: أهداف النقر — شفافة فوق مخطط CAD الحقيقي (الحواف تظهر عند التحويم/الاتجاه) */}
               {CAMPUS_OVERVIEW.buildings.map(b => {
                 const regions = BUILDING_REGIONS[b.id];
                 if (!regions) return null;
@@ -324,8 +348,8 @@ export default function CampusMap({
                       <polygon
                         key={ri}
                         points={region.map(p => p.join(',')).join(' ')}
-                        fill={isDest ? '#ef8b8b' : 'var(--map-bld-fill)'}
-                        stroke={isDest ? '#dc2626' : (hoveredBuilding === b.id ? 'var(--brand-muted-lavender)' : 'var(--map-bld-fill)')}
+                        fill={isDest ? 'rgba(239,139,139,0.25)' : 'transparent'}
+                        stroke={isDest ? '#dc2626' : (hoveredBuilding === b.id ? 'var(--brand-muted-lavender)' : 'transparent')}
                         strokeWidth={isDest ? 150 : (hoveredBuilding === b.id ? 130 : 90)}
                         strokeLinejoin="round"
                         className="transition-all duration-200"

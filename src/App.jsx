@@ -590,10 +590,15 @@ useEffect(() => {
                 locationError={liveLocation.error}
                 onToggleLiveLocation={() => (liveLocation.isRunning ? liveLocation.stop() : liveLocation.start())}
                 onSelectBuilding={(bldId) => {
-                  // اختيار المبنى يعرض طوابقه هو فقط (بدون فتح طابق تلقائياً)
+                  // اختيار المبنى: يفتح الدور الأرضي تلقائياً (أدنى level في أدوار المبنى)
+                  // (الملحق: الدور الأول = الأرضي حسب قاعدة الترقيم المعتمدة، والمدينة تبدأ من الأول)
+                  const b = CAMPUS_BUILDINGS.find(x => x.id === bldId);
+                  const floors = b ? CAMPUS_FLOORS.filter(f => f.building === b.nameAr) : [];
+                  const ground = floors.length ? floors.reduce((m, f) => (f.level < m.level ? f : m)) : null;
                   setSelectedBuilding(bldId);
- setMapFocus(null);
-                  setSelectedFloor(null);
+                  setMapFocus(null);
+                  setSelectedFloor(ground ? ground.id : null);
+                  setSelectedLocationId(null);
                 }}
                 destinationBuildingId={(() => {
                   if (!selectedLocationId) return null;
