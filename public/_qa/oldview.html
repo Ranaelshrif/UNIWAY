@@ -1,0 +1,13 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>body{margin:0;background:#eee}div{border:2px solid red}</style></head><body>
+<script>
+const p = new URLSearchParams(location.search).get('p');
+fetch(p).then(r=>r.text()).then(t=>{
+  let inner = t.replace(/^[\s\S]*?<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');
+  inner = inner.replace(/<rect[^>]*\/>/,'');
+  const s = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 4000 600'); s.setAttribute('width','900'); s.setAttribute('height','135');
+  s.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  s.innerHTML = inner;
+  document.body.appendChild(s);
+});
+</script></body></html>

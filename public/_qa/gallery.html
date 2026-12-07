@@ -1,0 +1,14 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
+body{margin:0;font-family:sans-serif;background:#e5e7eb}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px}
+h3{margin:2px;font-size:11px}.card{background:#fff;border:1px solid #ccc}img{width:100%;display:block}
+</style></head><body><div class="g" id="g"></div><script>
+const B={annex:['floor-1','floor-2','floor-3','floor-4'],main:['floor-ground','floor-1','floor-2','roof'],
+literary:['floor-ground','floor-1','floor-2','floor-3','floor-4'],labs:['floor-ground','floor-1','floor-2','floor-3'],
+city:['floor-1','floor-2','floor-3']};
+const g=document.getElementById('g');
+for(const b in B) for(const f of B[b]){
+  const d=document.createElement('div'); d.className='card';
+  d.innerHTML=`<h3>${b} / ${f}</h3><img src="/maps/${b}/${f}.svg">`;
+  g.appendChild(d);
+}
+</script></body></html>

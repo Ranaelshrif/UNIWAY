@@ -1,0 +1,31 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:sans-serif}
+.wrap{position:relative;border:1px solid #999;margin:6px}
+.wrap svg{display:block;width:100%;height:auto}
+.h{font-size:13px;font-weight:bold;padding:4px;background:#eee}
+#new{position:absolute;inset:0}
+#new path,#new text{stroke:#e11d48 !important;fill:#e11d48 !important}
+</style></head><body>
+<div id="out"></div>
+<script>
+const q = new URLSearchParams(location.search);
+async function go(){
+  let pairs;
+  if (q.get('list')) { pairs = await fetch(q.get('list')).then(r=>r.json()); }
+  else pairs = JSON.parse(q.get('pairs') || 'null') || [ [q.get('old'), q.get('new')] ];
+  for (const [po, pn] of pairs){
+    const [o, n] = await Promise.all([fetch(po).then(r=>r.text()), fetch(pn).then(r=>r.text())]);
+    const vb = (o.match(/viewBox="([^"]+)"/)||[])[1] || (n.match(/viewBox="([^"]+)"/)||[])[1];
+    const strip = t => t.replace(/^[\s\S]*?<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/<rect[^>]*\/>/,'').replace(/<\?xml[^>]*\?>/,'');
+    const d = document.createElement('div'); d.className='wrap';
+    d.innerHTML = `<div class="h">${pn.split('/').pop()} ← ${po.split('/').pop()}</div>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"><g id="old">${strip(o)}</g>
+      <g id="new" opacity="0.55">${strip(n)}</g></svg>`;
+    // recolor new layer
+    d.querySelectorAll('#new path').forEach(p=>{p.setAttribute('stroke','#e11d48');p.setAttribute('fill','none');});
+    d.querySelectorAll('#new text, #new tspan').forEach(t=>{t.setAttribute('fill','#e11d48');});
+    document.getElementById('out').appendChild(d);
+  }
+}
+go();
+</script></body></html>

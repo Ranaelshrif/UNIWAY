@@ -1535,6 +1535,17 @@ export const FLOOR_ZONES_BY_FLOOR = {
   'annex-f4': ANNEX_FLOOR_4_ZONES
 };
 
+import annexZoneCadOverrides from './annexZoneCadOverrides.json';
+
+/**
+ * تصحيحات CAD: بعد استبدال مخططات الملحق برسوم CAD النظيفة، تُثبَّت المستطيلات
+ * التفاعلية غير المتطابقة تلقائيًا على مواضع أسماء الغرف في الرسم الجديد
+ * (annexZoneCadOverrides.json يولَّد بواسطة _cad_tools/zone_snap.py).
+ */
 export function getZonesForFloor(floorId) {
-  return FLOOR_ZONES_BY_FLOOR[floorId] || [];
+  const zones = FLOOR_ZONES_BY_FLOOR[floorId] || [];
+  return zones.map((z) => {
+    const o = annexZoneCadOverrides[z.id];
+    return o ? { ...z, points: o.points, bounds: o.bounds, center: o.center } : z;
+  });
 }
