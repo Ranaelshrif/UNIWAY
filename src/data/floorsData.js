@@ -23,8 +23,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/annex/floor-1.svg',
     originalSvgUrl: '/assets/aistudio/___________________e022ea13.svg',
-    viewBox: '0 0 3646 1850',
-    aspectRatio: 3646 / 1850,
+    viewBox: '24.3 -39.5 3598.6 1760.8',
+    aspectRatio: 2.0437,
     description: 'المبنى الملحق: مدرج 4، معامل الوراثة (1, 2, 3)، تكنولوجيا التعليم (A, B)، اللغات، كيمياء النسيج، ووحدة التعليم الإلكتروني'
   },
   {
@@ -37,8 +37,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/annex/floor-2.svg',
     originalSvgUrl: '/assets/aistudio/____________________796e75ac.svg',
-    viewBox: '0 0 3646 1390',
-    aspectRatio: 3646 / 1390,
+    viewBox: '143.7 -126.9 3520.9 1550.0',
+    aspectRatio: 2.2715,
     description: 'المبنى الملحق: قاعات 33، 34، 35، 36، معامل الكيمياء الحيوية 1 و 2، مركز سعد شهاب للكمبيوتر، وقسم تربية طفل'
   },
   {
@@ -51,8 +51,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/annex/floor-3.svg',
     originalSvgUrl: '/assets/aistudio/____________________c81bbb62.svg',
-    viewBox: '0 0 3646 1390',
-    aspectRatio: 3646 / 1390,
+    viewBox: '143.5 -73.0 3526.8 1520.9',
+    aspectRatio: 2.3190,
     description: 'المبنى الملحق: قاعات 37، 38، 39، 40، قاعة 15، معامل علم الحيوان A1, B1, A2, B2 والمعمل المركزي Central Lab'
   },
   {
@@ -65,8 +65,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/annex/floor-4.svg',
     originalSvgUrl: '/assets/aistudio/____________________81bb5dfa.svg',
-    viewBox: '0 0 3047 1388',
-    aspectRatio: 3047 / 1388,
+    viewBox: '480.9 -123.6 1808.8 1505.7',
+    aspectRatio: 1.2013,
     description: 'المبنى الملحق: معامل أبحاث علم الحيوان 1، 2، 3، 4، مكتبة القسم، وAnimal Room'
   },
 
@@ -82,8 +82,8 @@ export const CAMPUS_FLOORS = [
     svgUrl: '/maps/main/floor-ground.svg',
  svgCoordScale: 1 / 50,
     originalSvgUrl: null,
-    viewBox: '0 0 363600 299000',
-    aspectRatio: 363600 / 299000,
+    viewBox: '8.8 124.9 7258.1 5823.0',
+    aspectRatio: 1.2465,
     description: 'المبنى الرئيسي (الأرضي): شؤون الطلاب، وحدة الخريجات، مجلس إدارة البرامج، الإدارة القانونية، المراقب العام، البوفيه، وطرق الدور الأرضي'
   },
   {
@@ -97,8 +97,8 @@ export const CAMPUS_FLOORS = [
     svgUrl: '/maps/main/floor-1.svg',
  svgCoordScale: 1 / 50,
     originalSvgUrl: null,
-    viewBox: '0 0 363601 299001',
-    aspectRatio: 363601 / 299001,
+    viewBox: '-15.4 65.0 7302.6 5858.7',
+    aspectRatio: 1.2465,
     description: 'المبنى الرئيسي (الأول): المسرح، مدرج 2، المكتبة، البوفيه، أقسام النبات والكيمياء العضوية وغير العضوية والمتطورة، ومعمل أبحاث الميكروبيولوجي'
   },
   {
@@ -112,8 +112,8 @@ export const CAMPUS_FLOORS = [
     svgUrl: '/maps/main/floor-2.svg',
  svgCoordScale: 1 / 50,
     originalSvgUrl: null,
-    viewBox: '0 0 363600 276001',
-    aspectRatio: 363600 / 276001,
+    viewBox: '12.7 -159.1 7269.6 5793.1',
+    aspectRatio: 1.2549,
     description: 'المبنى الرئيسي (الثاني): مدرج 3، مكاتب أعضاء الهيئة المعاونة قسم الكيمياء، ومكاتب أعضاء هيئة التدريس'
   },
   {
@@ -127,8 +127,8 @@ export const CAMPUS_FLOORS = [
     svgUrl: '/maps/main/roof.svg',
  svgCoordScale: 1 / 50,
     originalSvgUrl: null,
-    viewBox: '0 0 363600 276001',
-    aspectRatio: 363600 / 276001,
+    viewBox: '-3.0 -169.9 7301.0 5818.2',
+    aspectRatio: 1.2549,
     description: 'المبنى الرئيسي (السطح): مخطط السطح بدون قاعات مُسمّاة (صفحة المصدر بلا نصوص عربية)'
   },
 
@@ -143,8 +143,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/literary/floor-ground.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 5454 4140',
-    aspectRatio: 5454 / 4140,
+    viewBox: '182.7 31.8 5087.6 4100.8',
+    aspectRatio: 1.2406,
     description: 'المبنى الأدبي (الأرضي): مدرجا 5 و6، طرق 1أ/1ب/1ج، صندوق التكافل الاجتماعي، وحدة القياس والتقويم التربوي، رعاية الشباب، قاعة مجلس الكلية، قاعات مناقشات، وكنترول الدراسات العليا'
   },
   {
@@ -157,8 +157,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/literary/floor-1.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 5454 4140',
-    aspectRatio: 5454 / 4140,
+    viewBox: '197.5 317.3 5064.4 3782.3',
+    aspectRatio: 1.3390,
     description: 'المبنى الأدبي (الأول): أقسام الاجتماع والإعلام والتاريخ واللغة العربية واللغة الإنجليزية، مع المكتبات والبوفيهات وطرق 2ب/2ج'
   },
   {
@@ -171,8 +171,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/literary/floor-2.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 6363 4140',
-    aspectRatio: 6363 / 4140,
+    viewBox: '649.0 148.5 5064.4 3954.4',
+    aspectRatio: 1.2807,
     description: 'المبنى الأدبي (الثاني): أقسام المناهج وطرق التدريس واللغة الفرنسية وعلم النفس والفلسفة، مع مدرجي 7 و8 وطرق 3ب'
   },
   {
@@ -185,8 +185,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/literary/floor-3.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 6363 4140',
-    aspectRatio: 6363 / 4140,
+    viewBox: '639.4 88.6 5123.5 3863.4',
+    aspectRatio: 1.3262,
     description: 'المبنى الأدبي (الثالث): أقسام الجغرافيا وأصول التربية، مع قاعات 50-53 و59 و60، ومعمل الجغرافيا والمرسم والمصلي'
   },
   {
@@ -199,8 +199,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/literary/floor-4.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 5454 4140',
-    aspectRatio: 5454 / 4140,
+    viewBox: '387.1 106.1 4417.2 4015.2',
+    aspectRatio: 1.1001,
     description: 'المبنى الأدبي (الرابع): وحدة IT ومعامل ICDL والتنسيق الإلكتروني، الكنترولات (أولى-رابعة أدبي وتربوي والساعات المعتمدة)، معمل التدريس المصغر، وحجرة 63'
   },
 
@@ -215,8 +215,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/labs/floor-ground.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 3636 1840',
-    aspectRatio: 3636 / 1840,
+    viewBox: '-114.4 101.0 3138.8 1708.5',
+    aspectRatio: 1.8372,
     description: 'مجمع المعامل (الأرضي): معامل أ/ب/ج قسم اللغة الإنجليزية، معمل كيمياء الأسمنت، معمل أبحاث الفيزياء، المكتبة، والمخازن وسلم البدروم'
   },
   {
@@ -229,8 +229,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/labs/floor-1.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 3636 2300',
-    aspectRatio: 3636 / 2300,
+    viewBox: '243.9 307.5 3403.1 1769.6',
+    aspectRatio: 1.9231,
     description: 'مجمع المعامل (الأول): معامل السنة الثانية والرابعة كيمياء عضوية، حجرات تحضير الكيماويات، ومعامل أبحاث وحجرات أعضاء هيئة التدريس قسم الكيمياء'
   },
   {
@@ -243,8 +243,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/labs/floor-2.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 4545 2300',
-    aspectRatio: 4545 / 2300,
+    viewBox: '384.3 175.6 3855.4 2048.1',
+    aspectRatio: 1.8824,
     description: 'مجمع المعامل (الثاني): مكتبة ومعامل قسم تكنولوجيا التعليم والمعلومات، معامل قسم علم النفس، ومعمل التطبيقات الرقمية في علم النفس وأدوات القياس النفسي'
   },
   {
@@ -257,8 +257,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/labs/floor-3.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 4545 1840',
-    aspectRatio: 4545 / 1840,
+    viewBox: '365.1 -53.7 3790.2 1941.4',
+    aspectRatio: 1.9523,
     description: 'مجمع المعامل (الثالث): معامل التطوير والرياضيات وأبحاث الفيزياء الحيوية والنووية والفيزياء الكهربائية والإلكترونيات، معمل الحاسب الآلي، معشبة قسم النبات، وحجرة معيدات الرياضيات'
   },
 
@@ -273,8 +273,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/city/floor-1.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 1818 920',
-    aspectRatio: 1818 / 920,
+    viewBox: '221.2 132.2 1371.7 722.3',
+    aspectRatio: 1.8991,
     description: 'مبنى المدينة (الأول): حجرة 64، حجرة 65، حجرة 66 (لا يوجد دور أرضي في مصادر المخططات)'
   },
   {
@@ -287,8 +287,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/city/floor-2.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 1818 920',
-    aspectRatio: 1818 / 920,
+    viewBox: '219.8 131.4 1378.2 719.4',
+    aspectRatio: 1.9158,
     description: 'مبنى المدينة (الثاني): حجرة 67، حجرة 68، حجرة 69'
   },
   {
@@ -301,8 +301,8 @@ export const CAMPUS_FLOORS = [
     hasArchitecturalSvg: true,
     svgUrl: '/maps/city/floor-3.svg',
     originalSvgUrl: null,
-    viewBox: '0 0 1818 920',
-    aspectRatio: 1818 / 920,
+    viewBox: '215.8 145.3 1388.0 709.9',
+    aspectRatio: 1.9553,
     description: 'مبنى المدينة (الثالث): حجرة 70، حجرة 71، حجرة 72'
   }
 ];
