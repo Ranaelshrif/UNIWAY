@@ -14,6 +14,7 @@ import {
   MapPin, LocateFixed, Building2, AlertTriangle, ShieldAlert, Info, MousePointerClick
 } from 'lucide-react';
 import { CAMPUS_OVERVIEW, isInsideCampus } from '../../data/campusOverviewData.js';
+import { CAMPUS_FOOTPRINTS, getFootprint } from '../../data/campusFootprints.js';
 import { geoToOverviewSvg } from '../../utils/geoService.js';
 import { DestinationPin } from '../common/mapMarkers.jsx';
 
@@ -21,7 +22,8 @@ import { DestinationPin } from '../common/mapMarkers.jsx';
 const CROQUI_VIEWBOX = '0 0 26361 17020';
 
 /**
- * بصمات المباني الخمسة بإحداثيات الكروكي (مشتقة من المخطط + تحقق بصري — قائمة معتمدة).
+ * بصمات المباني من طبقة البيانات المستقلة (campusFootprints.js) — مربوطة بـ buildingId ومصدرها الكروكي المعتمد.
+ * لا شكل مخترع ولا حدود غرف — Level 1 فقط بصمات خارجية.
  */
 const BUILDING_REGIONS = {
   'bld-annex': [
@@ -43,13 +45,9 @@ const BUILDING_REGIONS = {
   ]
 };
 
-const BUILDING_LABEL_POS = {
-  'bld-annex': { x: 2600, y: 4300 },
-  'bld-main': { x: 9700, y: 6700 },
-  'bld-labs': { x: 15600, y: 1000 },
-  'bld-city': { x: 18400, y: 2800 },
-  'bld-literary': { x: 21700, y: 13300 }
-};
+const BUILDING_LABEL_POS = Object.fromEntries(
+  CAMPUS_FOOTPRINTS.map(fp => [fp.buildingId, fp.labelPos])
+);
 
 // ————— مطابقة تقاطية overview(1200×800) → كروكي(26361×17020) —————
 // عناصر التحكم: مركز كل مبنى في النظرة العامة ↔ مركز بصمته في الكروكي.
@@ -109,28 +107,11 @@ export default function CampusMap({
   const [focus, setFocus] = useState(null);        // {tx,ty,s,id} زوم متحرك
   const [zooming, setZooming] = useState(false);   // أثناء الحركة (يمنع النقر المزدوج)
   const [hoveredBuilding, setHoveredBuilding] = useState(null);
-  // طبقة CAD الحقيقية للحرم (خريطة الكلية كاملة الدور الأرضي — بتاع الإطار نفسه للكروكي)
-  const [campusGround, setCampusGround] = useState(null);
   const zoomTimerRef = useRef(null);
 
   useEffect(() => () => { if (zoomTimerRef.current) clearTimeout(zoomTimerRef.current); }, []);
 
-  useEffect(() => {
-    let alive = true;
-    fetch('/maps/campus-ground.svg')
-      .then(r => r.text())
-      .then(t => {
-        if (!alive) return;
-        const inner = t
-          .replace(/^[\s\S]*?<svg[^>]*>/, '')
-          .replace(/<\/svg>\s*$/, '')
-          .replace(/<\?xml[^>]*\?>/g, '')
-          .replace(/<rect[^>]*\/>/, '');
-        setCampusGround(inner);
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, []);
+  /* Level 1: خريطة الحرم بلا أي مخطط CAD داخلي — بصمات رمادية مصمتة فقط */
 
   // الموقع الحي: إسقاط معاير → نظرة عامة → كروكي (المطابقة التقاطية)
   const userCroquiPos = useMemo(() => {
@@ -316,15 +297,11 @@ export default function CampusMap({
                 );
               })}
 
-              {/* مخطط CAD الكامل للحرم (الدور الأرضي لكل المباني) — من ملف الـDXF الرسمي */}
-              {campusGround && (
-                <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: campusGround }} />
-              )}
-
-              {/* المباني: أهداف النقر — شفافة فوق مخطط CAD الحقيقي (الحواف تظهر عند التحويم/الاتجاه) */}
+              {/* المباني: بصمات خارجية رمادية مصمتة (Google-style) — بلا أي تفاصيل داخلية */}
               {CAMPUS_OVERVIEW.buildings.map(b => {
                 const regions = BUILDING_REGIONS[b.id];
                 if (!regions) return null;
+                const fp = getFootprint(b.id);
                 const isDest = destinationBuildingId === b.id;
                 const isFocus = focus && focus.id === b.id;
                 const dimmed = focus && !isFocus;
@@ -348,9 +325,9 @@ export default function CampusMap({
                       <polygon
                         key={ri}
                         points={region.map(p => p.join(',')).join(' ')}
-                        fill={isDest ? 'rgba(239,139,139,0.25)' : 'transparent'}
-                        stroke={isDest ? '#dc2626' : (hoveredBuilding === b.id ? 'var(--brand-muted-lavender)' : 'transparent')}
-                        strokeWidth={isDest ? 150 : (hoveredBuilding === b.id ? 130 : 90)}
+                        fill={isDest ? 'rgba(239,139,139,0.55)' : (hoveredBuilding === b.id ? (fp?.fill || '#a6abb3') : ((fp?.fill || '#a6abb3') + 'e6'))}
+                        stroke={isDest ? '#dc2626' : (fp?.stroke || '#8d939c')}
+                        strokeWidth={isDest ? 150 : (hoveredBuilding === b.id ? 150 : 110)}
                         strokeLinejoin="round"
                         className="transition-all duration-200"
                       />
@@ -443,7 +420,7 @@ export default function CampusMap({
           <span>دليل خريطة الحرم السريع:</span>
         </div>
         <ul className="list-disc list-inside space-y-1 leading-relaxed pr-2">
-          <li>الخريطة بنمط الخرائط الحديثة: <strong className="text-[var(--app-text)]">المباني بصماتها الحقيقية من المخطط الهندسي</strong> — اضغط على مبنى فيتكبّر عليه المحرك ثم تُعرض طوابقه.</li>
+          <li>الخريطة بنمط الخرائط الحديثة: <strong className="text-[var(--app-text)]">المباني بصمات خارجية رمادية مصمتة من الكروكي المعتمد</strong> — اضغط على مبنى فيتكبّر عليه المحرك ثم تُعرض طوابقه.</li>
           <li><strong className="text-red-500">العلامة الحمراء</strong> تشير إلى مبنى الوجهة الحالي في الملاحة.</li>
           <li>عند تفعيل الموقع الحي: تظهر <strong className="text-green-600 dark:text-green-400">علامة موقعك داخل الحرم</strong> (إسقاط معاير من إحداثيات GPS المقاسة) + حساب المسافة لأقرب مبنى.</li>
           <li>دقة العلامة الشخصية تتحسن بكل جلسة معايرة ميدانية — موضعها تقريبي بحدود دقة GPS المعلنة.</li>

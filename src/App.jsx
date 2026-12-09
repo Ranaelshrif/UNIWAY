@@ -78,7 +78,7 @@ export default function App() {
      return;
    }
    // استخراج معرف المبنى الحقيقي من بيانات الأدوار المعتمدة
-   const correctBuildingId = CAMPUS_BUILDINGS.find(b => b.nameAr === floor.building)?.id || null;
+   const correctBuildingId = CAMPUS_BUILDINGS.find(b => b.id === floor.buildingId || b.nameAr === floor.building)?.id || null;
    if (correctBuildingId) setSelectedBuilding(correctBuildingId);
    setSelectedFloor(floorId);
    // إن كان selectedLocationId قديم من طابق آخر — نشيله
@@ -376,7 +376,7 @@ useEffect(() => {
  if (locId === 'unmatched' || locId === 'building-only') {
  // معهد البناء/المبنى فقط أو قاعة غير محددة: نفتح مبنى الجدول ودوره إن أمكن بدل التنبيه الأعمى
  const bld = context?.expectedBuilding
- ? CAMPUS_BUILDINGS.find(b => b.nameAr === context.expectedBuilding || b.id === context.expectedBuildingId)
+ ? CAMPUS_BUILDINGS.find(b => b.id === context.expectedBuildingId || b.nameAr === context.expectedBuilding)
  : null;
  if (bld) {
  setSelectedBuilding(bld.id);
@@ -416,7 +416,7 @@ useEffect(() => {
  {
    const buildingIdEarly = (targetLoc.buildingId) || null;
    const targetIsAnnex = (buildingIdEarly === 'bld-annex') ||
-     (CAMPUS_FLOORS.find(f => f.id === (targetLoc.floor || targetLoc.floorNameAr))?.building === 'المبنى الملحق');
+     (CAMPUS_FLOORS.find(f => f.id === (targetLoc.floor || targetLoc.floorNameAr))?.buildingId === 'bld-annex' || CAMPUS_FLOORS.find(f => f.id === (targetLoc.floor || targetLoc.floorNameAr))?.building === 'المبنى الملحق');
    if (!targetIsAnnex) {
      // مسار الملاحة القديم مركزيّ فرى على الملحق — مسحه لمنع عرضه على مبنى غير مدعوم
      setActiveNavPath(null);
@@ -425,7 +425,7 @@ useEffect(() => {
  const matchedFloor = floorName ? CAMPUS_FLOORS.find(f => f.id === floorName) : null;
  let buildingId = targetLoc.buildingId || null;
  if (!buildingId && matchedFloor) {
- buildingId = CAMPUS_BUILDINGS.find(b => b.nameAr === matchedFloor.building)?.id || null;
+ buildingId = CAMPUS_BUILDINGS.find(b => b.id === matchedFloor.buildingId || b.nameAr === matchedFloor.building)?.id || null;
  }
  setSelectedBuilding(buildingId || 'campus');
  // لا يُفتح مخطط طابق بمعرف غير معروف — يبقى المستخدم في مستوى الحرم/المبنى
@@ -593,7 +593,7 @@ useEffect(() => {
                   // اختيار المبنى: يفتح الدور الأرضي تلقائياً (أدنى level في أدوار المبنى)
                   // (الملحق: الدور الأول = الأرضي حسب قاعدة الترقيم المعتمدة، والمدينة تبدأ من الأول)
                   const b = CAMPUS_BUILDINGS.find(x => x.id === bldId);
-                  const floors = b ? CAMPUS_FLOORS.filter(f => f.building === b.nameAr) : [];
+                  const floors = b ? CAMPUS_FLOORS.filter(f => f.buildingId === b.id || f.building === b.nameAr) : [];
                   const ground = floors.length ? floors.reduce((m, f) => (f.level < m.level ? f : m)) : null;
                   setSelectedBuilding(bldId);
                   setMapFocus(null);
@@ -606,7 +606,7 @@ useEffect(() => {
                     CAMPUS_LOCATIONS.find(l => l.id === selectedLocationId || l.fullId === selectedLocationId) ||
                     ANNEX_LOCATIONS.find(l => l.id === selectedLocationId || l.legacyId === selectedLocationId);
                   if (loc?.buildingId) return loc.buildingId;
-                  const bld = loc ? CAMPUS_BUILDINGS.find(b => b.nameAr === (loc.building || loc.buildingNameAr)) : null;
+                  const bld = loc ? CAMPUS_BUILDINGS.find(b => b.id === loc.buildingId || b.nameAr === (loc.building || loc.buildingNameAr)) : null;
                   if (bld) return bld.id;
                   // fallback للمعرفات التي تحمل بادئة المبنى مباشرة
                   if (selectedLocationId.startsWith('bld-main')) return 'bld-main';
@@ -682,7 +682,7 @@ useEffect(() => {
                 // إتمام الحالة الهرمية بشكل متماسك: المبنى من الطابق، والطابق من الوجهة
                 const matchedFloor = CAMPUS_FLOORS.find(f => f.id === navRoute.destinationFloorId);
                 if (matchedFloor) {
-                  const correctBld = CAMPUS_BUILDINGS.find(b => b.nameAr === matchedFloor.building)?.id || 'campus';
+                  const correctBld = CAMPUS_BUILDINGS.find(b => b.id === matchedFloor.buildingId || b.nameAr === matchedFloor.building)?.id || 'campus';
                   setSelectedBuilding(correctBld);
                   setSelectedFloor(matchedFloor.id);
                 }
