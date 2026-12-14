@@ -62,4 +62,6 @@ _cad_poc/survey/_completed_batch1/
 
 # ===== Local helper artifacts =====
 _qa_harness.html
+# QA tooling — internal only, never committed
+qa-tools/
 pi-bash-*.log
