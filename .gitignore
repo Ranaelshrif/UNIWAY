@@ -64,4 +64,7 @@ _cad_poc/survey/_completed_batch1/
 _qa_harness.html
 # QA tooling — internal only, never committed
 qa-tools/
+# CAD audit tooling — internal only, never committed
+_cad_audit/
+_cad_tools/
 pi-bash-*.log
