@@ -67,4 +67,7 @@ qa-tools/
 # CAD audit tooling — internal only, never committed
 _cad_audit/
 _cad_tools/
+# Python bytecode
+__pycache__/
+*.pyc
 pi-bash-*.log
