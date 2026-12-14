@@ -26,6 +26,8 @@ export default function ScheduleView({
   onOpenAddModal
 }) {
   const daysOfWeek = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+  // تغيير الحالة للإدارة فقط (canAdminPanel = admin غير موقوف) — الزائر والأدوار الأخرى لا ترى الـ selector
+  const canChangeStatus = roleSession?.canAdminPanel === true;
 
   // التسلسل الهرمي: الكلية (آداب/علوم/تربية) → الفرقة → القسم/الشعبة → اليوم
   // مفتاح القسم/الشعبة يحمل الفرع كله داخل المفتاح الواحد (الفرع مش فلتر منفصل بعد كدة)
@@ -292,19 +294,21 @@ export default function ScheduleView({
                 </div>
               )}
 
-              {/* Status Change Selector */}
-              <div className="pt-2 border-t border-[var(--app-border)] flex items-center justify-between text-[11px]">
-                <span className="text-[var(--app-text-muted)] font-medium">تغيير حالة الحصة:</span>
-                <select
-                  className="bg-[var(--app-surface-muted)] border border-[var(--app-border)] rounded-lg px-2.5 py-1 text-[var(--app-text)] font-bold outline-none text-[11px] cursor-pointer"
-                  value={item.status}
-                  onChange={(e) => onStatusChange(item.id, e.target.value)}
-                >
-                  <option value="On">قائمة (On)</option>
-                  <option value="Rescheduled">تأجيل (Rescheduled)</option>
-                  <option value="Cancelled">إلغاء (Cancelled)</option>
-                </select>
-              </div>
+              {/* Status Change Selector — للإدارة فقط */}
+              {canChangeStatus && (
+                <div className="pt-2 border-t border-[var(--app-border)] flex items-center justify-between text-[11px]">
+                  <span className="text-[var(--app-text-muted)] font-medium">تغيير حالة الحصة:</span>
+                  <select
+                    className="bg-[var(--app-surface-muted)] border border-[var(--app-border)] rounded-lg px-2.5 py-1 text-[var(--app-text)] font-bold outline-none text-[11px] cursor-pointer"
+                    value={item.status}
+                    onChange={(e) => onStatusChange(item.id, e.target.value)}
+                  >
+                    <option value="On">قائمة (On)</option>
+                    <option value="Rescheduled">تأجيل (Rescheduled)</option>
+                    <option value="Cancelled">إلغاء (Cancelled)</option>
+                  </select>
+                </div>
+              )}
             </div>
           ))
         )}
@@ -343,13 +347,6 @@ function ScheduleModeBanner({ roleSession, authProfile, schedule }) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30 px-3 py-2.5 text-[11px] text-amber-800 dark:text-amber-300 font-medium">
         حسابك بانتظار موافقة الإدارة — تُعرض الجداول العامة فقط حتى الموافقة.
-      </div>
-    );
-  }
-  if (roleSession.role === 'guest') {
-    return (
-      <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-[11px] text-[var(--app-text-muted)] font-medium">
-        عرض عام — جميع الجداول المتاحة بدون حساب.
       </div>
     );
   }

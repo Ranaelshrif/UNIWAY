@@ -70,9 +70,9 @@ export default function FloorSelector({
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         {selectedBuilding === 'campus' ? (
           /* مستوى الحرم: شريط نشط واحد — اختيار المبنى يتم من الكروكي نفسه */
-          <span className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-[#303247] text-[var(--app-primary-text)] shadow-md ring-2 ring-[#303247]/20">
-            <Map size={14} />
-            <span>كروكي الحرم — انقر مبنى للدخول</span>
+          <span className="min-h-[32px] text-[11px] font-bold flex items-center gap-1.5 text-[var(--app-text-muted)]">
+            <Map size={13} className="text-[var(--brand-muted-lavender)]" />
+            <span>انقر أي مبنى على الكروكي لعرض طوابقه</span>
           </span>
         ) : (
           <React.Fragment>
@@ -106,7 +106,7 @@ export default function FloorSelector({
                   <span className="leading-none">{floor.shortName}</span>
                   {/* عرض فقط: عندما لا تكون بيانات القاعات مرتبطة بعد (مرحلة 4) لا نعرض صفرًا مضللًا */}
                   <span
-                    title={count > 0 ? `${count} قاعة ومرفق معتمد` : 'بيانات القاعات قيد الربط (المرحلة 4)'}
+                    title={count > 0 ? `${count} قاعة ومرفق (منها مناطق تقديرية)` : 'بيانات القاعات قيد الربط (المرحلة 4)'}
                     className={`text-[10px] px-2 py-0.5 rounded-full font-bold leading-none ${
                       isSelected
                         ? 'bg-white/25 text-[var(--app-primary-text)]'

@@ -1,0 +1,28 @@
+{
+  "appName": "UNIWAY",
+  "packageId": "com.uniway.app",
+  "versionName": "1.0",
+  "versionCode": 1,
+  "releaseDate": "2026-12-14",
+  "minAndroid": "8.0 (API 26)",
+  "canonicalUrl": "",
+  "qrImage": "",
+  "channels": {
+    "official": {
+      "available": false,
+      "buildType": "release",
+      "file": null,
+      "sha256": null,
+      "sizeBytes": null,
+      "note": "No signed release build yet. The app download is not available on this page."
+    },
+    "test": {
+      "available": false,
+      "buildType": "debug",
+      "file": null,
+      "sha256": null,
+      "sizeBytes": null,
+      "note": "Test/debug APKs are not published to the public website."
+    }
+  }
+}

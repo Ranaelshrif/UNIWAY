@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
-import { Search, MapPin, Navigation, Calendar, Clock, Layers, ArrowLeft, Building2, User, ChevronLeft, CalendarDays } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Search, MapPin, Navigation, Calendar, Clock, Layers, ArrowLeft, Building2, User, ChevronLeft, CalendarDays, Loader2, RefreshCw } from 'lucide-react';
 import { facultyAssignedSessions, getRoleBanner } from '../../utils/roleAccess.js';
+import { findNextLecture } from '../../utils/nextLecture.js';
 
 /**
  * HomeView — «Calm Campus» (إعادة تركيب هرمية، 2026-12-04)
@@ -11,7 +12,8 @@ export default function HomeView({
   schedule = [],
   selectedYear,
   selectedDept,
-  selectedDay,
+  scheduleStatus = 'ready',
+  onRetrySchedule,
   onShowOnMap,
   onSwitchTab,
   onOpenProfile,
@@ -20,16 +22,17 @@ export default function HomeView({
   authProfile
 }) {
   const banner = getRoleBanner(roleSession);
-  // حساب المحاضرة القادمة أو الحالية للقسم المختار في اليوم المختار
-  const currentOrNextSession = useMemo(() => {
-    const todaySessions = schedule.filter(
-      s => s.year === selectedYear && s.dept === selectedDept && s.day === selectedDay && s.status !== 'Cancelled'
-    );
-    if (todaySessions.length === 0) {
-      return schedule.find(s => s.year === selectedYear && s.dept === selectedDept && s.status !== 'Cancelled') || schedule[0];
-    }
-    return todaySessions[0];
-  }, [schedule, selectedYear, selectedDept, selectedDay]);
+  // الوقت الحالي يتحدّث كل دقيقة ليبقى اختيار المحاضرة القادمة صحيحًا
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+  // المحاضرة القادمة (أو الجارية) للقسم والفرقة المختارين فقط، حسب التاريخ والوقت الفعليين
+  const currentOrNextSession = useMemo(
+    () => findNextLecture(schedule, { year: selectedYear, dept: selectedDept, now }),
+    [schedule, selectedYear, selectedDept, now]
+  );
 
   const displayName = (authProfile?.full_name || '').trim();
   const greetingName = displayName ? displayName.split(' ')[0] : null;
@@ -67,7 +70,7 @@ export default function HomeView({
 
       {/* هدية عضو هيئة التدريس: محاضراتي المسندة — لا بيانات وهمية */}
       {roleSession?.role === 'faculty' && (
-        <FacultyLecturesCard schedule={schedule} profile={authProfile} onSwitchTab={onSwitchTab} />
+        <FacultyLecturesCard schedule={schedule} scheduleStatus={scheduleStatus} profile={authProfile} onSwitchTab={onSwitchTab} onShowOnMap={onShowOnMap} />
       )}
 
       {/* نظرة حساب الطالب: صف واحد نحيف بدل شبكة صناديق */}
@@ -97,7 +100,25 @@ export default function HomeView({
         <div className="flex items-center justify-between mb-2">
           <h2 className="t-section">المحاضرة القادمة</h2>
         </div>
-        {currentOrNextSession ? (
+        {scheduleStatus === 'loading' ? (
+          <div className="panel p-6 text-center" role="status" aria-live="polite">
+            <Loader2 size={24} className="mx-auto text-[var(--app-primary)] mb-2 animate-spin" />
+            <p className="text-[13px] font-bold text-[var(--app-text)]">جارٍ تحميل الجدول…</p>
+            <p className="t-meta mt-1">نجهّز المحاضرة القادمة لقسمك من الجدول الرسمي.</p>
+          </div>
+        ) : scheduleStatus === 'error' ? (
+          <div className="panel p-6 text-center" role="alert">
+            <p className="text-[13px] font-bold text-[var(--app-text)]">تعذّر تحميل الجدول الآن</p>
+            <p className="t-meta mt-1">لا نعرض بيانات غير مؤكدة. تحقق من الاتصال ثم أعد المحاولة.</p>
+            <button
+              onClick={() => onRetrySchedule?.()}
+              className="mt-3 min-h-[44px] px-4 rounded-xl bg-[var(--app-primary)] text-[var(--app-primary-text)] text-[12px] font-bold inline-flex items-center gap-1.5 active-press cursor-pointer"
+            >
+              <RefreshCw size={14} />
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+        ) : currentOrNextSession ? (
           <div
             className="panel panel-hero p-5 relative overflow-hidden transition-all"
             style={{
@@ -180,7 +201,7 @@ export default function HomeView({
           {[
             { id: 'map', label: 'الطوابق', sub: 'المخططات', Icon: Layers, tint: 'var(--app-primary-light)', fg: 'var(--app-primary)' },
             { id: 'navigation', label: 'الملاحة', sub: 'مسارات داخلية', Icon: Navigation, tint: 'var(--brand-soft-lilac)', fg: 'var(--app-primary)' },
-            { id: 'schedule', label: 'الجدول', sub: `${schedule.length} حصة`, Icon: Calendar, tint: 'rgba(244,221,160,0.35)', fg: '#303247' },
+            { id: 'schedule', label: 'الجدول', sub: !roleSession?.isSignedIn ? 'بحساب معتمد' : scheduleStatus === 'loading' ? 'جارٍ التحميل' : scheduleStatus === 'error' ? 'تعذّر التحميل' : `${schedule.length} حصة`, Icon: Calendar, tint: 'rgba(244,221,160,0.35)', fg: '#303247' },
             { id: 'more', label: 'المباني', sub: 'الدليل', Icon: Building2, tint: 'rgba(184,214,195,0.35)', fg: '#2c533c' },
           ].map(({ id, label, sub, Icon, tint, fg }) => (
             <button
@@ -282,9 +303,20 @@ function StudentAccountRow({ profile, onOpenProfile, onSwitchTab }) {
 
 /** بطاقة محاضرات هيئة التدريس (exclusive matching — لا data) */
 const STATUS_AR = { On: 'قائمة', Cancelled: 'ملغاة', Rescheduled: 'مؤجلة' };
-function FacultyLecturesCard({ schedule, profile, onSwitchTab }) {
+function FacultyLecturesCard({ schedule, scheduleStatus = 'ready', profile, onSwitchTab, onShowOnMap }) {
   const matches = useMemo(() => facultyAssignedSessions(schedule, profile), [schedule, profile]);
   const [showAll, setShowAll] = React.useState(false);
+
+  if (scheduleStatus === 'loading' || scheduleStatus === 'error') {
+    return (
+      <div className="rounded-xl p-3.5 border border-amber-200 bg-amber-50/60 dark:bg-amber-500/10 dark:border-amber-500/30">
+        <p className="text-[12px] font-black text-amber-800 dark:text-amber-300 mb-1">محاضراتي المسندة</p>
+        <p className="t-meta">
+          {scheduleStatus === 'loading' ? 'جارٍ تحميل الجدول لعرض محاضراتك…' : 'تعذّر تحميل الجدول الآن، لذلك لا نعرض محاضراتك. أعد المحاولة من بطاقة المحاضرة القادمة.'}
+        </p>
+      </div>
+    );
+  }
 
   if (matches === null) {
     return (

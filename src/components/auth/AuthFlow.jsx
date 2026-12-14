@@ -75,7 +75,7 @@ function PasswordInput({ value, onChange, placeholder = 'كلمة المرور',
 export function AuthHomeScreen({ onGoLogin, onGoCreate, onBack }) {
   return (
     <AuthShell
-      title="مرحبًا بك في UNIWAY"
+      title={<>مرحبًا بك في <span dir="ltr" className="inline-block">UNIWAY</span></>}
       subtitle="سجّل دخولك للوصول إلى جدولك وخرائط الكلية، أو أنشئ حسابًا جديدًا"
       onBack={onBack}
     >
@@ -494,7 +494,7 @@ export function ProfileScreen({ user, profile, onSignedOut, onOpenHelp }) {
 /* ============ Router صغير لإدارة شاشات الحساب (مع مسودة تسجيل محفوظة) ============ */
 const EMPTY_DRAFT = { fullName: '', phone: '', email: '', password: '', code: '', dept: '' };
 
-export function AuthFlow({ flow, setFlow, user, profile, onProfileRefresh, onOpenHelp }) {
+export function AuthFlow({ flow, setFlow, user, profile, onProfileRefresh, onSignedOut, onOpenHelp }) {
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const setDraftField = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   const clearDraft = () => setDraft(EMPTY_DRAFT); // يُستدعى عند إلغاء العملية بالكامل فقط
@@ -547,6 +547,7 @@ export function AuthFlow({ flow, setFlow, user, profile, onProfileRefresh, onOpe
           user={user}
           profile={profile}
           onProfileRefresh={onProfileRefresh}
+          onSignedOut={onSignedOut}
           onOpenHelp={onOpenHelp}
         />;
       }

@@ -12,6 +12,7 @@ export default function Navbar({
   onOpenSearch,
   activeTab,
   onOpenAddSession,
+  canAddSession = false,
   theme = 'light',
   onToggleTheme
 }) {
@@ -35,8 +36,8 @@ export default function Navbar({
             <Search size={17} className="text-[var(--bar-search-fg)]" />
           </button>
 
-          {/* Add Session Button on Schedule Tab */}
-          {activeTab === 'schedule' && onOpenAddSession && (
+          {/* Add Session Button on Schedule Tab — للأدمن فقط (canAdminPanel) */}
+          {activeTab === 'schedule' && onOpenAddSession && canAddSession && (
             <button
               onClick={onOpenAddSession}
               className="min-h-[44px] px-3.5 rounded-xl bg-[var(--app-primary)] hover:bg-[var(--app-primary-hover)] text-[var(--app-primary-text)] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active-press cursor-pointer"

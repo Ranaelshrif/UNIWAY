@@ -80,19 +80,19 @@ export default function MoreView({
           {authUser ? (
             <>
               <div className="flex items-center gap-3">
-                <span className="w-12 h-12 rounded-2xl bg-white/20 border border-white/25 flex items-center justify-center text-lg font-black text-[var(--app-primary-text)] shrink-0">
+                <span className="w-12 h-12 rounded-2xl bg-white/20 border border-white/25 flex items-center justify-center text-lg font-black text-[var(--hero-card-text)] shrink-0">
                   {initial || '؟'}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-extrabold truncate" dir="ltr">{email}</p>
-                  <p className="text-[11px] text-[var(--app-primary-text)]/85 mt-0.5">
+                  <p className="text-[11px] text-[var(--hero-card-text-muted)] mt-0.5">
                     {roleAr}{statusAr ? ` · ${statusAr}` : ''}
                   </p>
                 </div>
               </div>
               <button
                 onClick={onOpenProfile}
-                className="w-full min-h-[44px] mt-3.5 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-[var(--app-primary-text)] text-xs font-bold flex items-center justify-center gap-2 transition-all active-press cursor-pointer"
+                className="w-full min-h-[44px] mt-3.5 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-[var(--hero-card-text)] text-xs font-bold flex items-center justify-center gap-2 transition-all active-press cursor-pointer"
               >
                 <UserCircle size={15} />
                 <span>فتح ملف حسابي</span>
@@ -101,12 +101,12 @@ export default function MoreView({
           ) : (
             <>
               <div className="flex items-center gap-3">
-                <span className="w-12 h-12 rounded-2xl bg-white/20 border border-white/25 flex items-center justify-center text-[var(--app-primary-text)] shrink-0">
+                <span className="w-12 h-12 rounded-2xl bg-white/20 border border-white/25 flex items-center justify-center text-[var(--hero-card-text)] shrink-0">
                   <UserCircle size={24} />
                 </span>
                 <div className="min-w-0">
                   <p className="text-[14px] font-extrabold">أنت تصفحين كزائرة</p>
-                  <p className="text-[11px] text-[var(--app-primary-text)]/85 mt-0.5">أنشئي حسابًا لجدولك وخرائطك المخصصة</p>
+                  <p className="text-[11px] text-[var(--hero-card-text-muted)] mt-0.5">أنشئي حسابًا لجدولك وخرائطك المخصصة</p>
                 </div>
               </div>
               <div className="flex gap-2 mt-3.5">
@@ -119,7 +119,7 @@ export default function MoreView({
                 </button>
                 <button
                   onClick={onOpenLogin}
-                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-[var(--app-primary-text)] text-xs font-bold flex items-center justify-center gap-1.5 active-press cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-[var(--hero-card-text)] text-xs font-bold flex items-center justify-center gap-1.5 active-press cursor-pointer"
                 >
                   <LogIn size={15} />
                   <span>تسجيل الدخول</span>
@@ -210,8 +210,8 @@ export default function MoreView({
           </div>
 
           <div className="pt-3 border-t border-[var(--app-border)] flex items-center justify-between">
-            <span className="t-meta">اتجاه الواجهة وخطوطها</span>
-            <span className="text-[11.5px] font-bold text-[var(--app-text)]">العربية (RTL) · Tajawal + Outfit</span>
+            <span className="t-meta">اتجاه الواجهة</span>
+            <span className="text-[11.5px] font-bold text-[var(--app-text)]">العربية</span>
           </div>
         </div>
       </section>
@@ -273,7 +273,7 @@ export default function MoreView({
               <span className="text-[12px] font-bold text-[var(--app-text)] font-mono">{scheduleCount} حصة</span>
             </div>
             <div className="p-3 rounded-xl bg-[var(--app-surface-muted)] border border-[var(--app-border)]">
-              <span className="t-micro block mb-0.5">مخططات CAD</span>
+              <span className="t-micro block mb-0.5">المخططات الهندسية</span>
               <span className="text-[12px] font-bold text-[var(--app-text)]">المبنى الملحق (4 أدوار)</span>
             </div>
             <div className="p-3 rounded-xl bg-[var(--app-surface-muted)] border border-[var(--app-border)] col-span-2">

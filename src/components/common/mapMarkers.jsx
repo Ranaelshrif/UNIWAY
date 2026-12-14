@@ -1,7 +1,7 @@
 /**
  * عناصر علامات الخريطة المشتركة (SVG Map Markers)
  * - UserPuck: علامة المستخدم (شخص أخضر بأسلوب Google Maps)
- * - DestinationPin: علامة الوجهة الحمراء
+ * - DestinationPin: علامة الوجهة (أخضر التحديد)
  * كلاهما مكونات SVG تُرسم داخل مساحة <svg> للخريطة
  */
 
@@ -13,9 +13,9 @@ import React from 'react';
  * @param {number} accuracyRadius نصف قطر دقة الموقع (SVG units) — 0 لإخفاء دائرة الدقة
  * @param {string} color لون العلامة (افتراضي أخضر موقعي)
  */
-export function UserPuck({ x, y, accuracyRadius = 0, color = '#22c55e', label }) {
+export function UserPuck({ x, y, accuracyRadius = 0, color = '#22c55e', label, scale = 1 }) {
   return (
-    <g transform={`translate(${x}, ${y})`} pointerEvents="none">
+    <g transform={`translate(${x}, ${y})${scale !== 1 ? ` scale(${scale})` : ''}`} pointerEvents="none">
       {/* دائرة دقة الموقع (Accuracy Halo) */}
       {accuracyRadius > 0 && (
         <circle r={accuracyRadius} fill={color} opacity="0.15" />
@@ -69,18 +69,18 @@ export function UserPuck({ x, y, accuracyRadius = 0, color = '#22c55e', label })
 }
 
 /**
- * علامة الوجهة الحالية (دبوس أحمر بارز)
+ * علامة الوجهة الحالية (دبوس أخضر بارز)
  * @param {number} x,y إحداثيات SVG
  * @param {string} label نص الشريط أعلى الدبوس
  */
-export function DestinationPin({ x, y, label }) {
+export function DestinationPin({ x, y, label, scale = 1 }) {
   return (
-    <g transform={`translate(${x}, ${y})`} pointerEvents="none">
-      {/* هالة نابضة حمراء */}
+    <g transform={`translate(${x}, ${y})${scale !== 1 ? ` scale(${scale})` : ''}`} pointerEvents="none">
+      {/* هالة نابضة خضراء */}
       <circle
         cy="-30"
         r="24"
-        fill="#ef4444"
+        fill="#4F6B57"
         opacity="0.3"
         className="animate-ping"
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
@@ -88,7 +88,7 @@ export function DestinationPin({ x, y, label }) {
       <circle
         cy="-30"
         r="14"
-        fill="#ef4444"
+        fill="#4F6B57"
         opacity="0.25"
         className="animate-pulse"
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
@@ -103,7 +103,7 @@ export function DestinationPin({ x, y, label }) {
             width={label.length * 7.2 + 16}
             height="20"
             rx="10"
-            fill="#dc2626"
+            fill="#4F6B57"
           />
           <text y="4" fill="#ffffff" fontSize="12" fontWeight="bold" textAnchor="middle">
             {label}
@@ -114,7 +114,7 @@ export function DestinationPin({ x, y, label }) {
       {/* دبوس تيير-دروب أحمر */}
       <path
         d="M 0 4 C -11 -12 -16 -20 -16 -30 A 16 16 0 1 1 16 -30 C 16 -20 11 -12 0 4 Z"
-        fill="#dc2626"
+        fill="#4F6B57"
         stroke="#ffffff"
         strokeWidth="2.5"
         strokeLinejoin="round"

@@ -1,0 +1,101 @@
+name: Deploy UNIWAY site to GitHub Pages
+# Publishes the static site/ directory to GitHub Pages on every push to main.
+# Secrets, APKs, .env files and android/ are never part of the Pages artefact.
+#
+# NOTES
+# - Remove `workflow_dispatch` if you want deployments only on push.
+# - Set `permissions: contents: read` if you add a PR-only workflow later.
+# - GitHub Pages for a user/organisation site uses the root path `/` directly;
+#   for a project site it uses `/<repo>/`, so the repo settings must match the
+#   intended URL (see README below the workflow).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate site tree before packaging
+        working-directory: site
+        run: |
+          set -euo pipefail
+          echo "Checking required files..."
+          for f in index.html styles.css main.js download/release.json robots.txt; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing required file: $f"
+              exit 1
+            fi
+          done
+          echo "Checking for secrets / env files..."
+          if find . -name '.env' -o -name '.env.*' | grep -q .; then
+            echo "::error::Found .env file(s) in site/ — remove before deploy."
+            exit 1
+          fi
+          if find . -name '*.apk' -o -name '*.aab' | grep -q .; then
+            echo "::error::Found APK/AAB in site/ — these must not be published to Pages."
+            exit 1
+          fi
+          echo "Checking package integrity..."
+          node -e "JSON.parse(require('fs').readFileSync('download/release.json','utf8')); console.log('release.json: valid')"
+          node -e "require('fs').readFileSync('index.html'); console.log('index.html: readable')"
+          node -e "require('fs').readFileSync('main.js'); console.log('main.js: readable')"
+          node -e "require('fs').readFileSync('styles.css'); console.log('styles.css: readable')"
+          echo "Site validation passed."
+
+      - name: Package site for GitHub Pages
+        working-directory: site
+        run: |
+          set -euo pipefail
+          # Exclude content that must never be part of the public Pages artefact.
+          # - tools/node_modules: local tooling only.
+          # - qa: internal QA screenshots/artifacts.
+          # - *.apk / *.aab: app binaries are gitignored and must not be served.
+          tar -czf ../_site.tar.gz \
+            --exclude='tools/node_modules' \
+            --exclude='qa' \
+            --exclude='*.apk' \
+            --exclude='*.aab' \
+            --exclude='_site.tar.gz' \
+            .
+
+      - name: Expand artefact
+        run: |
+          mkdir -p _ artefact
+          tar -xzf _site.tar.gz -C artefact
+          # GitHub Pages for a project site serves from /<repo>/, so the
+          # contents of site/ stay at the repository root of the Pages artefact.
+          cp -r artefact/. _/
+          echo "Artefact prepared. First-level contents:"
+          ls -1 _
+
+      - name: Upload Pages artefact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

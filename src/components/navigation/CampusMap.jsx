@@ -11,12 +11,11 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
-  MapPin, LocateFixed, Building2, AlertTriangle, ShieldAlert, Info, MousePointerClick
+  MapPin, LocateFixed, Building2, AlertTriangle, ShieldAlert, Info
 } from 'lucide-react';
 import { CAMPUS_OVERVIEW, isInsideCampus } from '../../data/campusOverviewData.js';
-import { CAMPUS_FOOTPRINTS, getFootprint } from '../../data/campusFootprints.js';
+import { getFootprint } from '../../data/campusFootprints.js';
 import { geoToOverviewSvg } from '../../utils/geoService.js';
-import { DestinationPin } from '../common/mapMarkers.jsx';
 
 // إحداثيات الكروكي الحقيقية (وحدات المخطط الهندسي) — بصمات المباني الفعلية
 const CROQUI_VIEWBOX = '0 0 26361 17020';
@@ -44,10 +43,6 @@ const BUILDING_REGIONS = {
     [[18500, 9500], [25400, 9500], [25400, 16900], [18500, 16900]]
   ]
 };
-
-const BUILDING_LABEL_POS = Object.fromEntries(
-  CAMPUS_FOOTPRINTS.map(fp => [fp.buildingId, fp.labelPos])
-);
 
 // ————— مطابقة تقاطية overview(1200×800) → كروكي(26361×17020) —————
 // عناصر التحكم: مركز كل مبنى في النظرة العامة ↔ مركز بصمته في الكروكي.
@@ -86,6 +81,35 @@ function buildingBBox(id) {
            w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 }
 
+// —— تموضع اسم المبنى: نقطة داخل البصمة أبعد ما يمكن عن حوافها (pole of inaccessibility)
+// لا يغيّر الشكل — يختار فقط نقطة كتابة الاسم داخل نفس المضلع المعتمد.
+const LABEL_CACHE = {};
+
+/**
+ * موضع وحجم اسم المبنى:
+ * - نقطة الارتكاز تبقى هى المختارة بصريًا في الكروكي المعتمد (لا نغيّر مكانها عشوائيًا).
+ * - حجم الخط يُحسب من عرض المبنى حتى لا يغطي اسم مبنى آخر.
+ * - المبنى الضيق جدًا (مبنى المدينة) يُكتب اسمه بجانبه بخط إشارة بدل أن يغطي جاره.
+ */
+function labelLayoutFor(id, name, preferred) {
+  if (LABEL_CACHE[id]) return LABEL_CACHE[id];
+  const bb = buildingBBox(id);
+  const anchor = preferred && typeof preferred.x === 'number'
+    ? preferred
+    : { x: bb.x + bb.w / 2, y: bb.y + bb.h / 2 };
+  const fitFont = Math.round((bb.w * 0.95) / (Math.max(name.length, 1) * 0.54));
+  let layout;
+  if (fitFont < 300) {
+    const fs = 440;
+    const width = name.length * fs * 0.54;
+    layout = { x: bb.x + bb.w + 420 + width / 2, y: anchor.y, fs, leaderFrom: bb.x + bb.w + 100 };
+  } else {
+    layout = { x: anchor.x, y: anchor.y, fs: Math.max(400, Math.min(620, fitFont)), leaderFrom: null };
+  }
+  LABEL_CACHE[id] = layout;
+  return layout;
+}
+
 // حدود الحرم التقريبية على الكروكي (صندوق يحيط بكل البصمات + هامش)
 const CAMPUS_BBOX = (() => {
   const bs = Object.keys(BUILDING_REGIONS).map(buildingBBox);
@@ -107,6 +131,7 @@ export default function CampusMap({
   const [focus, setFocus] = useState(null);        // {tx,ty,s,id} زوم متحرك
   const [zooming, setZooming] = useState(false);   // أثناء الحركة (يمنع النقر المزدوج)
   const [hoveredBuilding, setHoveredBuilding] = useState(null);
+  const [pressedBuilding, setPressedBuilding] = useState(null);
   const zoomTimerRef = useRef(null);
 
   useEffect(() => () => { if (zoomTimerRef.current) clearTimeout(zoomTimerRef.current); }, []);
@@ -152,10 +177,12 @@ export default function CampusMap({
     const cx = bb.x + bb.w / 2;
     const cy = bb.y + bb.h / 2;
     setFocus({ id, s, tx: vw / 2 - s * cx, ty: vh / 2 - s * cy });
+    setPressedBuilding(id);
     setZooming(true);
     if (zoomTimerRef.current) clearTimeout(zoomTimerRef.current);
     zoomTimerRef.current = setTimeout(() => {
       setZooming(false);
+      setPressedBuilding(null);
       onSelectBuilding(id);
     }, 780);
   };
@@ -220,11 +247,13 @@ export default function CampusMap({
 
       {/* لوحة الخريطة */}
       <div className="bg-[var(--app-surface)] rounded-2xl border border-[var(--app-border)] shadow-xs relative overflow-hidden transition-colors">
-        {/* شارة حالة GPS */}
-        <div className={`absolute top-3 left-3 z-20 px-2.5 py-1 rounded-xl text-[10px] font-bold border backdrop-blur-md flex items-center gap-1 ${chip.cls}`}>
-          {chip.icon}
-          <span>{chip.text}</span>
-        </div>
+        {/* شارة حالة GPS — لا تظهر أصلًا عندما يكون التتبع متوقفًا (توفير مساحة الخريطة) */}
+        {locationStatus !== 'off' && (
+          <div className={`absolute top-3 left-3 z-20 px-2 py-0.5 rounded-lg text-[10px] font-bold border backdrop-blur-md flex items-center gap-1 ${chip.cls}`}>
+            {chip.icon}
+            <span>{chip.text}</span>
+          </div>
+        )}
 
         {/* رسالة أقرب مبنى */}
         {nearestBuildingLabel && (
@@ -281,87 +310,126 @@ export default function CampusMap({
                 const pts = st.points.split(' ').map(p => p.split(',').map(Number));
                 const mapped = pts.map(p => OVERVIEW_TO_CROQUI(p[0], p[1]));
                 const d = mapped.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(0)},${p.y.toFixed(0)}`).join(' ');
+                const labelAt = mapped[0];
                 return (
                   <g key={st.id} pointerEvents="none">
-                    <path d={d} stroke="var(--app-surface)" strokeWidth={220} strokeLinecap="round" fill="none" opacity={0.9} />
-                    {(() => {
-                      const m = OVERVIEW_TO_CROQUI(60, st.points.split(' ')[0].split(',')[1] === '30' ? 30 : 770);
-                      return (
-                        <text x={m.x} y={m.y - 140} fontSize={430} fontWeight={800} fill="var(--app-text-muted)"
-                          style={{ fontFamily: 'Tajawal, Cairo, sans-serif' }} textAnchor="start">
-                          {st.nameAr}
-                        </text>
-                      );
-                    })()}
+                    {/* حد الشارع: خط رفيع فقط — لا نرسم سطح طريق قد يقطع المباني أو الأسماء */}
+                    <path d={d} stroke="var(--map-road-edge)" strokeWidth={90} strokeLinecap="round" fill="none" strokeDasharray="420,180" opacity={0.9} />
+                    <text x={labelAt.x + 1400} y={labelAt.y - 260} fontSize={320} fontWeight={700}
+                      fill="var(--app-text-subtle)" textAnchor="start"
+                      style={{ fontFamily: 'Tajawal, Cairo, sans-serif' }}>
+                      {st.nameAr}
+                    </text>
                   </g>
                 );
               })}
 
               {/* المباني: بصمات خارجية رمادية مصمتة (Google-style) — بلا أي تفاصيل داخلية */}
+              {/* 1) بصمات المباني — تُرسم كلها أولًا حتى لا يغطي مبنى اسم جاره */}
               {CAMPUS_OVERVIEW.buildings.map(b => {
                 const regions = BUILDING_REGIONS[b.id];
                 if (!regions) return null;
-                const fp = getFootprint(b.id);
                 const isDest = destinationBuildingId === b.id;
                 const isFocus = focus && focus.id === b.id;
+                const isHovered = hoveredBuilding === b.id;
+                const isActive = isDest || isFocus || isHovered || pressedBuilding === b.id;
                 const dimmed = focus && !isFocus;
-                const pos = BUILDING_LABEL_POS[b.id] || { x: 0, y: 0 };
-                const bb = buildingBBox(b.id);
                 return (
                   <g
                     key={b.id}
                     className={zooming ? '' : 'cursor-pointer'}
                     style={{
                       pointerEvents: zooming ? 'none' : 'all',
-                      opacity: dimmed ? 0.25 : 1,
-                      transition: 'opacity 500ms ease'
+                      opacity: dimmed ? 0.28 : 1,
+                      transition: 'opacity 400ms ease'
                     }}
                     onClick={() => handleBuildingTap(b.id)}
                     onMouseEnter={() => setHoveredBuilding(b.id)}
                     onMouseLeave={() => setHoveredBuilding(null)}
                   >
-                    {/* البصمة: رمادي مصمت بحواف مستديرة */}
-                    {regions.map((region, ri) => (
-                      <polygon
-                        key={ri}
-                        points={region.map(p => p.join(',')).join(' ')}
-                        fill={isDest ? 'rgba(239,139,139,0.55)' : (hoveredBuilding === b.id ? (fp?.fill || '#a6abb3') : ((fp?.fill || '#a6abb3') + 'e6'))}
-                        stroke={isDest ? '#dc2626' : (fp?.stroke || '#8d939c')}
-                        strokeWidth={isDest ? 150 : (hoveredBuilding === b.id ? 150 : 110)}
-                        strokeLinejoin="round"
-                        className="transition-all duration-200"
-                      />
-                    ))}
+                    {regions.map((region, ri) => {
+                      const pts = region.map(p => p.join(',')).join(' ');
+                      return (
+                        <g key={ri}>
+                          {/* ظل خفيف للفصل عن الأرض — نفس المضلع بإزاحة فقط */}
+                          <polygon points={pts} fill="rgba(25,28,40,0.10)" stroke="none" transform="translate(90,120)" pointerEvents="none" />
+                          <polygon
+                            points={pts}
+                            fill={isDest ? 'rgba(79,107,87,0.28)' : 'var(--map-bld-fill)'}
+                            fillOpacity={isActive ? 1 : 0.92}
+                            stroke={isDest || isActive ? '#4F6B57' : 'var(--map-bld-stroke)'}
+                            strokeWidth={isActive ? 120 : 70}
+                            strokeLinejoin="round"
+                            className="transition-all duration-200"
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })}
 
-                    {/* اسم المبنى + عدد الأدوار (أسلوب Google: نص بهالة) */}
+              {/* 2) أسماء المباني فوق كل البصمات */}
+              {CAMPUS_OVERVIEW.buildings.map(b => {
+                if (!BUILDING_REGIONS[b.id]) return null;
+                const fp = getFootprint(b.id);
+                const isDest = destinationBuildingId === b.id;
+                const isFocus = focus && focus.id === b.id;
+                const isHovered = hoveredBuilding === b.id;
+                const isActive = isDest || isFocus || isHovered || pressedBuilding === b.id;
+                const lay = labelLayoutFor(b.id, b.nameAr, fp?.labelPos);
+                return (
+                  <g key={`label-${b.id}`} pointerEvents="none" style={{ opacity: focus && !isFocus ? 0.28 : 1, transition: 'opacity 400ms ease' }}>
+                    {/* اسم جانبي للمباني الضيقة: خط إشارة + خلفية صغيرة حتى لا يختلط بالطرق */}
+                    {lay.leaderFrom != null && (
+                      <g>
+                        <line
+                          x1={lay.leaderFrom} y1={lay.y} x2={lay.x - lay.fs * 0.9} y2={lay.y}
+                          stroke="var(--app-text-subtle)" strokeWidth={34}
+                          strokeDasharray="80,60"
+                        />
+                        <rect
+                          x={lay.x - (lay.fs * 0.54 * b.nameAr.length) / 2 - 90}
+                          y={lay.y - lay.fs * 0.78}
+                          width={lay.fs * 0.54 * b.nameAr.length + 180}
+                          height={lay.fs * 1.35}
+                          rx={lay.fs * 0.35}
+                          fill="var(--app-surface)"
+                          stroke="var(--app-border)"
+                          strokeWidth={26}
+                        />
+                      </g>
+                    )}
+
                     <text
-                      x={pos.x} y={pos.y}
-                      fontSize={isFocus ? 1100 : 820}
-                      fontWeight={900}
+                      x={lay.x}
+                      y={lay.y + lay.fs * 0.35}
+                      fontSize={lay.fs}
+                      fontWeight={800}
                       textAnchor="middle"
-                      fill={isDest ? '#7f1d1d' : 'var(--app-text)'}
+                      fill={isDest ? '#3D5545' : 'var(--app-text)'}
                       stroke="var(--app-surface)"
-                      strokeWidth={150}
-                      style={{ paintOrder: 'stroke', fontFamily: 'Tajawal, Cairo, sans-serif', transition: 'font-size 700ms' }}
+                      strokeWidth={90}
+                      style={{ paintOrder: 'stroke', fontFamily: 'Tajawal, Cairo, sans-serif' }}
                     >
                       {b.nameAr}
                     </text>
-                    <text
-                      x={pos.x} y={pos.y + 640}
-                      fontSize={isFocus ? 640 : 480}
-                      fontWeight={700}
-                      textAnchor="middle"
-                      fill={isDest ? '#b91c1c' : 'var(--app-text-muted)'}
-                      stroke="var(--app-surface)"
-                      strokeWidth={90}
-                      style={{ paintOrder: 'stroke', fontFamily: 'Tajawal, Cairo, sans-serif', transition: 'font-size 700ms' }}
-                    >
-                      {`${b.totalFloors} أدوار — اضغط للدخول`}
-                    </text>
 
-                    {/* علامة الوجهة الحمراء فوق المبنى */}
-                    {isDest && (
-                      <DestinationPin x={bb.x + bb.w / 2} y={bb.y - 900} label={b.nameAr} />
+                    {/* السطر الثاني يظهر فقط للمبنى النشط حتى لا تتراكم الأسطر */}
+                    {isActive && (
+                      <text
+                        x={lay.x}
+                        y={lay.y + lay.fs * 1.32}
+                        fontSize={lay.fs * 0.54}
+                        fontWeight={700}
+                        textAnchor="middle"
+                        fill={isDest ? '#3D5545' : 'var(--app-text-muted)'}
+                        stroke="var(--app-surface)"
+                        strokeWidth={90}
+                        style={{ paintOrder: 'stroke', fontFamily: 'Tajawal, Cairo, sans-serif' }}
+                      >
+                        {isDest ? 'وجهتك — اضغط للدخول' : `${b.totalFloors} أدوار — اضغط للدخول`}
+                      </text>
                     )}
                   </g>
                 );
@@ -377,11 +445,6 @@ export default function CampusMap({
             </g>
           </svg>
 
-          {/* تلميح التفاعل */}
-          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full bg-[var(--app-surface)]/85 backdrop-blur-md text-[10px] font-bold text-[var(--app-text-muted)] border border-[var(--app-border)] flex items-center gap-1.5 pointer-events-none">
-            <MousePointerClick size={12} />
-            <span>اضغط على أي مبنى لتكبيره وفتح طوابقه</span>
-          </div>
         </div>
 
         {/* شريط المباني السريع */}
@@ -400,7 +463,7 @@ export default function CampusMap({
                 onClick={() => handleBuildingTap(b.id)}
                 className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-2 cursor-pointer ${
                   destinationBuildingId === b.id
-                    ? 'bg-[#dc2626] text-[var(--app-primary-text)] shadow-md ring-2 ring-red-300'
+                    ? 'bg-[#4F6B57] text-[var(--app-primary-text)] shadow-md ring-2 ring-[#4F6B57]/30'
                     : 'bg-[var(--app-surface)] text-[var(--app-text)] border border-[var(--app-border)] hover:border-[var(--brand-muted-lavender)]'
                 }`}
               >
@@ -413,19 +476,14 @@ export default function CampusMap({
         </div>
       </div>
 
-      {/* بطاقة الدليل السريع */}
-      <div className="p-3.5 bg-[var(--app-surface)] rounded-2xl border border-[var(--app-border)] shadow-xs text-[11px] text-[var(--app-text-muted)] space-y-2 transition-colors">
-        <div className="flex items-center gap-1.5 font-bold text-[var(--app-text)]">
-          <Info size={13} />
-          <span>دليل خريطة الحرم السريع:</span>
-        </div>
-        <ul className="list-disc list-inside space-y-1 leading-relaxed pr-2">
-          <li>الخريطة بنمط الخرائط الحديثة: <strong className="text-[var(--app-text)]">المباني بصمات خارجية رمادية مصمتة من الكروكي المعتمد</strong> — اضغط على مبنى فيتكبّر عليه المحرك ثم تُعرض طوابقه.</li>
-          <li><strong className="text-red-500">العلامة الحمراء</strong> تشير إلى مبنى الوجهة الحالي في الملاحة.</li>
-          <li>عند تفعيل الموقع الحي: تظهر <strong className="text-green-600 dark:text-green-400">علامة موقعك داخل الحرم</strong> (إسقاط معاير من إحداثيات GPS المقاسة) + حساب المسافة لأقرب مبنى.</li>
-          <li>دقة العلامة الشخصية تتحسن بكل جلسة معايرة ميدانية — موضعها تقريبي بحدود دقة GPS المعلنة.</li>
-        </ul>
-      </div>
+      {/* سطر واحد بدل بطاقة الدليل الطويلة */}
+      <p className="px-1 text-[10px] leading-relaxed text-[var(--app-text-muted)] flex items-start gap-1.5">
+        <Info size={12} className="shrink-0 mt-0.5 text-[var(--brand-muted-lavender)]" />
+        <span>
+          حدود المباني من المخطط الهندسي المعتمد. الموقع الحي تقديري بحدود دقة GPS ويحتاج تفعيلًا.
+          اضغط أي مبنى لعرض طوابقه.
+        </span>
+      </p>
     </div>
   );
 }

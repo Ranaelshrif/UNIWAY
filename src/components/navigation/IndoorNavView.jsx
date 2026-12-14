@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+
 import { 
   Navigation, 
   MapPin, 
@@ -19,6 +20,19 @@ import {
   getConfirmedStudentDestinations, 
   computeFloorNavigationRoute 
 } from '../../services/navigationService.js';
+
+// أدوات الاختبار الداخلي: لا تظهر للطالب في نسخة الإصدار.
+// للمطورين فقط: وضع التطوير، أو الرابط ?devtools=1، أو localStorage 'uniway.devtools' = '1'.
+const SHOW_INTERNAL_TOOLS = (() => {
+  try {
+    if (import.meta.env && import.meta.env.DEV) return true;
+    if (typeof window === 'undefined') return false;
+    if (new URLSearchParams(window.location.search).get('devtools') === '1') return true;
+    return window.localStorage.getItem('uniway.devtools') === '1';
+  } catch {
+    return false;
+  }
+})();
 import { ANNEX_FLOOR_1_GRAPH } from '../../data/navigation/annexFloor1Graph.js';
 
 export default function IndoorNavView({
@@ -101,7 +115,7 @@ export default function IndoorNavView({
             الملاحة الداخلية متاحة حاليًا في المبنى الملحق فقط
           </h5>
           <p className="text-[11px] text-[var(--app-text-muted)] leading-relaxed">
-            شبكة الملاحة الداخلية مُثبّتة و مُتفحّصة على مخطط CAD المُعتمد للمبنى الملحق فقط.
+            شبكة الملاحة الداخلية مُثبّتة و مُتفحّصة على المخطط الهندسي المُعتمد للمبنى الملحق فقط.
             المباني الأخرى (الرئيسي، الأدبي، المعامل، مدينة) ستُتمها لاحقًا عند اكتمال شبكات الملاحة الخاصة بها.
           </p>
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
@@ -142,7 +156,7 @@ export default function IndoorNavView({
         <div className="hidden sm:block text-left shrink-0">
           <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 text-[#B8D6C3] text-[11px] font-bold border border-white/15">
             <ShieldCheck size={14} />
-            <span>CAD Verified</span>
+            <span>مخطط معتمد</span>
           </span>
         </div>
       </div>
@@ -238,9 +252,9 @@ export default function IndoorNavView({
           {/* Metrics Grid */}
           <div className="grid grid-cols-2 gap-2 text-[11px]">
             <div className="bg-[var(--app-surface-muted)] p-2.5 rounded-xl border border-[var(--app-border)]">
-              <span className="text-[var(--app-text-muted)] block text-[10px]">المسافة الهندسية:</span>
+              <span className="text-[var(--app-text-muted)] block text-[10px]">طول المسار داخل المبنى:</span>
               <span className="font-extrabold text-[var(--app-text)] text-xs">
-                {currentRoute.totalDistance} <span className="text-[10px] font-normal text-[var(--app-text-muted)]">وحدة CAD</span>
+                {currentRoute.totalDistance} <span className="text-[10px] font-normal text-[var(--app-text-muted)]">على المخطط</span>
               </span>
             </div>
             <div className="bg-[var(--app-surface-muted)] p-2.5 rounded-xl border border-[var(--app-border)]">
@@ -277,7 +291,8 @@ export default function IndoorNavView({
         </div>
       )}
 
-      {/* Acceptance Tests Runner Panel */}
+      {/* لوحة اختبارات داخلية — للمطورين فقط، لا تظهر للطالب */}
+      {SHOW_INTERNAL_TOOLS && (
       <div className="bg-[var(--app-surface)] rounded-2xl p-4 border border-[var(--app-border)] shadow-xs space-y-3 transition-colors">
         <div className="flex items-center justify-between pb-2 border-b border-[var(--app-border)]">
           <div className="flex items-center gap-2">
@@ -392,6 +407,7 @@ export default function IndoorNavView({
           </button>
         </div>
       </div>
+      )}
 
       {/* Constraints & Exclusions Badge */}
       <div className="p-4 bg-[#F4DDA0]/20 border border-[#F4DDA0]/50 rounded-2xl flex items-start gap-3 text-xs text-[#5e4912] dark:text-[#f8e7b9]">
@@ -402,8 +418,8 @@ export default function IndoorNavView({
           </h5>
           <ul className="text-[11px] text-[var(--app-text-muted)] space-y-1 list-disc list-inside">
             <li><strong>المصعد ومخرج الخدمة الغربي:</strong> مستبعدان تماماً وبشكل صارم من شبكة الطلاب.</li>
-            <li><strong>متحف تربية الطفل:</strong> مصنف كـ <code className="bg-[var(--app-surface-muted)] px-1.5 py-0.5 rounded font-mono text-[var(--brand-muted-lavender)]">NEEDS_REVIEW</code> ومستبعد لحين التحقق الميداني.</li>
-            <li><strong>المسافات:</strong> محسوبة بوحدات رسم CAD الرسمية منعاً لأي تخمين للمسافات بالأمتار أو الدقائق دون مقياس معتمد.</li>
+            <li><strong>متحف تربية الطفل:</strong> مصنف «قيد المراجعة» ومستبعد لحين التحقق الميداني.</li>
+            <li><strong>المسافات:</strong> محسوبة على المخطط الهندسي المعتمد، ولا نحوّلها إلى أمتار أو دقائق بدون مقياس معتمد.</li>
           </ul>
         </div>
       </div>

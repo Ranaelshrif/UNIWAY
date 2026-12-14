@@ -106,9 +106,9 @@
   --hero-card-badge-text: #FFF9EF;
 
   /* Map Canvas Background */
-  --map-canvas-bg: #E9EBEE;
-  /* Google-style: رمادي المباني المصمت على الخريطة العامة */
-  --map-bld-fill: #ADB3BC;
+  --map-canvas-bg: #FBF8F1;
+  /* حجر دافئ للمباني — الأخضر محجوز للتحديد والنشاط فقط */
+  --map-bld-fill: #E7DFCF;
 }
 
 .dark, [data-theme="dark"] {
@@ -166,9 +166,9 @@
   --hero-card-badge-text: #F4DDA0;
 
   /* Map Canvas Background */
-  --map-canvas-bg: #1F2130;
-  /* رمادي المباني في الوضع الداكن */
-  --map-bld-fill: #4A4F5E;
+  --map-canvas-bg: #1B1C26;
+  /* حجر دافئ داكن للمباني (مشتق، ليس من الموك-أب) */
+  --map-bld-fill: #3A372F;
 }
 
 body {
@@ -222,4 +222,47 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: geometricPrecision;
   pointer-events: none;
+}
+
+/* ── Blueprint hierarchy (Main Building floors) ──
+   كل الكيانات في ملف CAD على طبقة واحدة وبلا كتل دلالية، لذلك نفصلها بالطول:
+   الجدران/الجدران الطويلة خط غامق سميك، والأبواب والأثاث والتجهيزات خط رفيع فاتح.
+   الإحداثيات لا تتغير — التصنيف يُضاف كـclass بواسطة _cad_tools/classify_floor_svg.py */
+:root {
+  --bp-wall: #3B3E4A;
+  --bp-fine: #8B909C;
+  --bp-hatch: #D6D9E0;
+  --map-road: #FFFFFF;
+  --map-road-edge: #E3DACB;
+  --map-ground: #F6F1E6;
+  --map-bld-stroke: #C9BDA6;
+}
+.dark {
+  --bp-wall: #E7E8F1;
+  --bp-fine: #9FA3B8;
+  --bp-hatch: #474B63;
+  --map-road: #2A2D40;
+  --map-road-edge: #3B3831;
+  --map-ground: #22232D;
+  --map-bld-stroke: #5C5546;
+}
+
+#base-architectural-blueprint.scaled-blueprint > rect {
+  fill: var(--app-surface) !important;
+}
+#base-architectural-blueprint .bp-wall {
+  stroke: var(--bp-wall) !important;
+  stroke-width: 1.25 !important;
+}
+#base-architectural-blueprint .bp-fine {
+  stroke: var(--bp-fine) !important;
+  stroke-width: 0.6 !important;
+}
+#base-architectural-blueprint .bp-hatch {
+  stroke: var(--bp-hatch) !important;
+  stroke-width: 0.4 !important;
+}
+/* نص الـCAD الأصلي 1–3px عند أي تكبير على الهاتف — غير مقروء، والأسماء تُرسم بطبقة منفصلة بحجم ثابت */
+#base-architectural-blueprint .bp-label {
+  opacity: 0;
 }

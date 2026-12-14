@@ -1,0 +1,744 @@
+{
+ "floorId": "annex-f1",
+ "buildingId": "bld-annex",
+ "image": "/maps/annex/floor-1.svg",
+ "viewBox": "24.3 -39.5 3598.6 1760.8",
+ "geometrySource": "annexFloorZones.js — CAD inner wall intersections (verified)",
+ "rooms": [
+  {
+   "id": "bld-annex-f1-modaraj-4",
+   "legacyId": "modaraj-4",
+   "name_ar": "مدرج 4",
+   "name_en": null,
+   "type": "lecture_hall",
+   "polygon": [
+    [
+     3052.5,
+     834.3
+    ],
+    [
+     3489.6,
+     834.3
+    ],
+    [
+     3489.6,
+     1056.2
+    ],
+    [
+     3052.5,
+     1056.2
+    ]
+   ],
+   "labelPoint": [
+    3271.1,
+    945.3
+   ],
+   "importance": 3,
+   "minZoom": 1.0,
+   "icon": "lecture",
+   "wing": "east",
+   "description": "مدرج محاضرات رئيسي بالجناح الشرقي يفتح بمدخلين مزدوجين محددين هندسياً",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-entrance-main",
+   "legacyId": "entrance-main",
+   "name_ar": "المدخل الجنوبي الرئيسي (بوابة الملحق)",
+   "name_en": null,
+   "type": "entrance",
+   "polygon": [
+    [
+     2839.8,
+     1430.0
+    ],
+    [
+     3016.0,
+     1430.0
+    ],
+    [
+     3016.0,
+     1570.0
+    ],
+    [
+     2839.8,
+     1570.0
+    ]
+   ],
+   "labelPoint": [
+    2927.9,
+    1500.0
+   ],
+   "importance": 3,
+   "minZoom": 1.0,
+   "icon": "entrance",
+   "wing": "south",
+   "description": "المدخل الجنوبي الرئيسي المعتمد لمبنى الملحق المحدد بفتحة الباب المزدوج shape275 بعرض 176 وحدة رسم، يربط الفناء الخارجي ببهو المبنى",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-textile",
+   "legacyId": "lab-textile",
+   "name_ar": "معمل كيمياء نسيج وتجهيز وصباغة",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     3292.5,
+     1071.3
+    ],
+    [
+     3489.6,
+     1071.3
+    ],
+    [
+     3489.6,
+     1224.8
+    ],
+    [
+     3292.5,
+     1224.8
+    ]
+   ],
+   "labelPoint": [
+    3391.1,
+    1148.1
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "east",
+   "description": "معمل كيمياء تطبيقية يقع أسفل مدرج 4 يحده الجدار الغربي shape92 والشرقي shape3",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-tech-b",
+   "legacyId": "lab-tech-b",
+   "name_ar": "معمل تكنولوجيا تربية أساسي (B)",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     1245.4,
+     1223.7
+    ],
+    [
+     1575.0,
+     1223.7
+    ],
+    [
+     1575.0,
+     1559.1
+    ],
+    [
+     1245.4,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    1410.2,
+    1391.4
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "south",
+   "description": "معمل تدريسي وتطبيقي للوسائط التعليمية يحده جدار shape109 وجدار shape110",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-tech-a",
+   "legacyId": "lab-tech-a",
+   "name_ar": "معمل تكنولوجيا تربية أساسي (A)",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     1590.1,
+     1223.7
+    ],
+    [
+     1913.3,
+     1223.7
+    ],
+    [
+     1913.3,
+     1559.1
+    ],
+    [
+     1590.1,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    1751.7,
+    1391.4
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "south",
+   "description": "معمل تدريسي وتطبيقي للوسائط التعليمية يحده جدار shape110 وجدار shape107",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-english",
+   "legacyId": "lab-english",
+   "name_ar": "معمل أقسام لغة إنجليزية",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     1928.4,
+     1223.7
+    ],
+    [
+     2260.9,
+     1223.7
+    ],
+    [
+     2260.9,
+     1559.1
+    ],
+    [
+     1928.4,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    2094.7,
+    1391.4
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "south",
+   "description": "معمل صوتيات ولغات يحده جدار shape107 وجدار shape103",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-unit-elearning",
+   "legacyId": "unit-elearning",
+   "name_ar": "وحدة التعليم الإلكتروني",
+   "name_en": null,
+   "type": "facility",
+   "polygon": [
+    [
+     2276.0,
+     1223.7
+    ],
+    [
+     2460.9,
+     1223.7
+    ],
+    [
+     2460.9,
+     1559.1
+    ],
+    [
+     2276.0,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    2368.5,
+    1391.4
+   ],
+   "importance": 2,
+   "minZoom": 1.6,
+   "icon": "facility",
+   "wing": "south",
+   "description": "وحدة التعليم الإلكتروني والإنتاج الرقمي يحدها جدار shape103 وجدار shape101",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-genetics-3",
+   "legacyId": "lab-genetics-3",
+   "name_ar": "معامل وراثة LAB 3 (Cytogenetics)",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     157.6,
+     1031.1
+    ],
+    [
+     381.7,
+     1031.1
+    ],
+    [
+     381.7,
+     1559.1
+    ],
+    [
+     157.6,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    269.7,
+    1295.1
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "west",
+   "description": "معمل الوراثة الخلوية Cytogenetics بالجناح الغربي بين الجدار الخارجي shape6 وفاصل shape160",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-genetics-2",
+   "legacyId": "lab-genetics-2",
+   "name_ar": "معامل وراثة LAB 2 (Molecular Biology)",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     396.8,
+     1031.1
+    ],
+    [
+     616.4,
+     1031.1
+    ],
+    [
+     616.4,
+     1559.1
+    ],
+    [
+     396.8,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    506.6,
+    1295.1
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "west",
+   "description": "معمل بيولوجيا جزيئية بين فاصل shape160 وفاصل shape159",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-genetics-1",
+   "legacyId": "lab-genetics-1",
+   "name_ar": "معامل وراثة LAB 1 (Culture)",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     631.5,
+     1031.1
+    ],
+    [
+     833.5,
+     1031.1
+    ],
+    [
+     833.5,
+     1559.1
+    ],
+    [
+     631.5,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    732.5,
+    1295.1
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "west",
+   "description": "معمل زراعة أنسجة بالجناح الغربي بين فاصل shape159 وفاصل shape114",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-office-museum",
+   "legacyId": "office-museum",
+   "name_ar": "حجرة هيئة معاونة تربية طفل (متحف)",
+   "name_en": null,
+   "type": "facility",
+   "polygon": [
+    [
+     2479.3,
+     291.9
+    ],
+    [
+     2706.8,
+     291.9
+    ],
+    [
+     2706.8,
+     442.1
+    ],
+    [
+     2479.3,
+     442.1
+    ]
+   ],
+   "labelPoint": [
+    2593.1,
+    367.0
+   ],
+   "importance": 2,
+   "minZoom": 1.6,
+   "icon": "facility",
+   "wing": "north",
+   "description": "حجرة الهيئة المعاونة ومتحف الطفل بالجناح الشمالي بين جدار shape34 وجدار shape173",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-biochem-3a",
+   "legacyId": "lab-biochem-3a",
+   "name_ar": "معمل كيمياء حيوية 3 (شمالي)",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     1804.2,
+     291.9
+    ],
+    [
+     2175.7,
+     291.9
+    ],
+    [
+     2175.7,
+     442.1
+    ],
+    [
+     1804.2,
+     442.1
+    ]
+   ],
+   "labelPoint": [
+    1990,
+    367
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "north",
+   "description": "الجزء الشمالي الواسع من معمل كيمياء حيوية 3 بين جدار shape50 وجدار shape33",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-lab-biochem-3b",
+   "legacyId": "lab-biochem-3b",
+   "name_ar": "معمل كيمياء حيوية 3 (غربي)",
+   "name_en": null,
+   "type": "lab",
+   "polygon": [
+    [
+     1804.2,
+     442.1
+    ],
+    [
+     1948.0,
+     442.1
+    ],
+    [
+     1948.0,
+     687.4
+    ],
+    [
+     1804.2,
+     687.4
+    ]
+   ],
+   "labelPoint": [
+    1876.1,
+    564.8
+   ],
+   "importance": 2,
+   "minZoom": 1.35,
+   "icon": "lab",
+   "wing": "north-west",
+   "description": "الامتداد الغربي لمعمل كيمياء حيوية 3 بين جدار shape1 وفاصل shape177 وجدار shape2",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-offices-staff",
+   "legacyId": "offices-staff",
+   "name_ar": "مكاتب الهيئة المعاونة (اقتصاد منزلي وتغذية)",
+   "name_en": null,
+   "type": "office",
+   "polygon": [
+    [
+     2476.0,
+     1223.7
+    ],
+    [
+     2705.8,
+     1223.7
+    ],
+    [
+     2705.8,
+     1559.1
+    ],
+    [
+     2476.0,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    2590.9,
+    1391.4
+   ],
+   "importance": 1,
+   "minZoom": 1.9,
+   "icon": "office",
+   "wing": "south",
+   "description": "مكاتب الهيئة المعاونة لقسمي الاقتصاد المنزلي والكيمياء الحيوية",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-dept-home-econ",
+   "legacyId": "dept-home-econ",
+   "name_ar": "قسم اقتصاد منزلي",
+   "name_en": null,
+   "type": "admin",
+   "polygon": [
+    [
+     2721.5,
+     1071.3
+    ],
+    [
+     3037.3,
+     1071.3
+    ],
+    [
+     3037.3,
+     1208.8
+    ],
+    [
+     2721.5,
+     1208.8
+    ]
+   ],
+   "labelPoint": [
+    2879.4,
+    1140.1
+   ],
+   "importance": 1,
+   "minZoom": 1.9,
+   "icon": "office",
+   "wing": "south-east",
+   "description": "مقر قسم الاقتصاد المنزلي بين الجدار الغربي shape7 والجدار الشرقي shape170 وجدار الممر shape100",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-wc-west",
+   "legacyId": "wc-f1-w",
+   "name_ar": "دورات مياه الجناح الغربي (الدور 1)",
+   "name_en": null,
+   "type": "service",
+   "polygon": [
+    [
+     848.6,
+     1031.1
+    ],
+    [
+     974.7,
+     1031.1
+    ],
+    [
+     974.7,
+     1282.8
+    ],
+    [
+     848.6,
+     1282.8
+    ]
+   ],
+   "labelPoint": [
+    911.7,
+    1157.0
+   ],
+   "importance": 1,
+   "minZoom": 2.1,
+   "icon": "service",
+   "wing": "west",
+   "description": "دورات مياه الطلاب بالجناح الغربي بالدور الأول أعلى غرفة الكهرباء",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-dept-biochem",
+   "legacyId": "dept-biochem",
+   "name_ar": "قسم كيمياء حيوية وتغذية",
+   "name_en": null,
+   "type": "admin",
+   "polygon": [
+    [
+     2721.9,
+     291.9
+    ],
+    [
+     3037.3,
+     291.9
+    ],
+    [
+     3037.3,
+     442.1
+    ],
+    [
+     2721.9,
+     442.1
+    ]
+   ],
+   "labelPoint": [
+    2879.6,
+    367
+   ],
+   "importance": 1,
+   "minZoom": 1.9,
+   "icon": "office",
+   "wing": "north-east",
+   "description": "قسم الكيمياء الحيوية والتغذية بالجناح الشمالي الشرقي بين جدار shape173 وجدار shape170",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-stair-se",
+   "legacyId": "stair-se",
+   "name_ar": "السلم الجنوبي الشرقي",
+   "name_en": null,
+   "type": "stairs",
+   "polygon": [
+    [
+     3139.2,
+     1239.9
+    ],
+    [
+     3489.6,
+     1239.9
+    ],
+    [
+     3489.6,
+     1559.1
+    ],
+    [
+     3139.2,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    3314.4,
+    1399.5
+   ],
+   "importance": 1,
+   "minZoom": 1.9,
+   "icon": "stairs",
+   "wing": "east",
+   "description": "السلم الرئيسي بالجناح الشرقي، يربط الطوابق 1 إلى 4",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-stair-ne",
+   "legacyId": "stair-ne",
+   "name_ar": "السلم الشمالي الشرقي",
+   "name_en": null,
+   "type": "stairs",
+   "polygon": [
+    [
+     3286.7,
+     291.9
+    ],
+    [
+     3489.6,
+     291.9
+    ],
+    [
+     3489.6,
+     442.6
+    ],
+    [
+     3286.7,
+     442.6
+    ]
+   ],
+   "labelPoint": [
+    3388.2,
+    367.3
+   ],
+   "importance": 1,
+   "minZoom": 1.9,
+   "icon": "stairs",
+   "wing": "east",
+   "description": "سلم أقصى الشمال الشرقي يربط الطوابق 1 و 2 و 3",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-stair-west",
+   "legacyId": "stair-west",
+   "name_ar": "السلم الغربي",
+   "name_en": null,
+   "type": "stairs",
+   "polygon": [
+    [
+     1059.5,
+     1293.4
+    ],
+    [
+     1224.8,
+     1293.4
+    ],
+    [
+     1224.8,
+     1559.1
+    ],
+    [
+     1059.5,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    1142.1,
+    1426.3
+   ],
+   "importance": 1,
+   "minZoom": 1.9,
+   "icon": "stairs",
+   "wing": "west",
+   "description": "سلم الجناح الغربي بجوار معامل الوراثة ومعمل تكنولوجيا B يربط الطوابق 1 و 2 و 3",
+   "verificationStatus": "verified"
+  },
+  {
+   "id": "bld-annex-f1-service-electric",
+   "legacyId": "service-electric",
+   "name_ar": "غرفة الكهرباء والتحكم الفني",
+   "name_en": null,
+   "type": "service",
+   "polygon": [
+    [
+     848.6,
+     1297.9
+    ],
+    [
+     974.7,
+     1297.9
+    ],
+    [
+     974.7,
+     1559.1
+    ],
+    [
+     848.6,
+     1559.1
+    ]
+   ],
+   "labelPoint": [
+    911.7,
+    1428.5
+   ],
+   "importance": 1,
+   "minZoom": 2.1,
+   "icon": "service",
+   "wing": "west",
+   "description": "غرفة التحكم الكهربائي والخدمات الفنية أسفل حجرة المتحف",
+   "verificationStatus": "needs_review"
+  }
+ ]
+}

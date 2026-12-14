@@ -19,6 +19,11 @@ const REGISTERED_GRAPHS: Record<string, NavigationGraph> = {
   'الدور 1': ANNEX_FLOOR_1_GRAPH
 };
 
+// الأدوار المعتمدة هندسياً للتوجيه فقط. أي دور غير مدرج هنا لا يُرطّب من قاعدة البيانات
+// حتى لو توفرت له عقد وحواف (بيانات الدفعات غير معتمدة: لا cad_shape_ref ولا حالة تحقق).
+// يُضاف الدور يدوياً بعد التحقق الهندسي والتشغيلي فقط.
+const VERIFIED_ROUTING_FLOOR_IDS = new Set<string>(['annex-f1', 'الدور 1']);
+
 // منع تكرار طلبات الترطيب (hydration) المتزامنة
 let hydrationPromise: Promise<{ ok: boolean; floors: string[]; source: 'database' | 'local-fallback' }> | null = null;
 
@@ -74,6 +79,10 @@ export function hydrateGraphsFromDatabase() {
       const hydratedFloors: string[] = [];
 
       for (const [floorId, floorNodes] of nodesByFloor) {
+        if (!VERIFIED_ROUTING_FLOOR_IDS.has(floorId)) {
+          console.warn(`[NavService] skipping floor ${floorId}: not in verified routing allowlist`);
+          continue;
+        }
         const floorMeta = dbFloors.get(floorId);
         if (!floorMeta) {
           console.warn(`[NavService] skipping floor ${floorId}: no floors row (metadata missing)`);

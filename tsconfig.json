@@ -26,11 +26,15 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": [
-    "dist",
-    "nav-fix",
-    "backup",
-    "backup_stage0",
-    "_phase_hybrid_step1_backup"
+      "exclude": [
+      "dist",
+      "nav-fix",
+      "backup",
+      "backup_stage0",
+      "_phase_hybrid_step1_backup",
+      "tmp",
+      "player/probe-gallery"
+    ],
+  "include": ["src", "index.html", "vite.config.ts", "scripts", "public"
   ]
 }

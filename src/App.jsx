@@ -61,6 +61,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [schedule, setSchedule] = useState([]); // تُملأ فقط للمستخدمين المعتمدين (بوابة dataAccess)
   const [rooms, setRooms] = useState([]);
+  const [scheduleStatus, setScheduleStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
   const [selectedLocationId, setSelectedLocationId] = useState(null);
   // التسلسل الهرمي للخريطة: حرم ('campus') ← مبنى ← طابق
   const [selectedBuilding, setSelectedBuilding] = useState('campus');
@@ -162,17 +163,34 @@ export default function App() {
     } catch (e) { /* تجاهل */ }
   }, []);
 
+  // زر Android الرجوع: Auth ← داخل مبنى/طابق يعود إلى نظرة الحرم ← غير ذلك: الرئيسية ← الخروج من الرئيسية.
+  // backRef يُحدَّث في كل عرض ليقرأ أحدث الحالة دون إعادة تسجيل المستمع.
+  const capAppRef = React.useRef(null);
+  const backRef = React.useRef(null);
+  backRef.current = () => {
+    if (authFlowRef.current !== null) { goBackAuth(); return; }
+    if (activeTab === 'map' && (selectedBuilding !== 'campus' || selectedFloor)) {
+      setSelectedBuilding('campus');
+      setSelectedFloor(null);
+      setSelectedLocationId(null);
+      setMapFocus(null);
+      return;
+    }
+    if (activeTab !== 'home') { setActiveTab('home'); return; }
+    capAppRef.current?.exitApp?.();
+  };
+
   React.useEffect(() => {
     let sub = null;
+    let cancelled = false;
     try {
-      let CapAppModule = null;
       import('@capacitor/app').then((m) => {
-        CapAppModule = m.App;
-        return CapAppModule.addListener('backButton', goBackAuth);
-      }).then((h) => { sub = h; }).catch(() => {});
+        capAppRef.current = m.App;
+        return m.App.addListener('backButton', () => backRef.current && backRef.current());
+      }).then((h) => { if (cancelled) { h?.remove?.(); } else { sub = h; } }).catch(() => {});
     } catch (e) { /* على الويب البلاجن غير مثبت */ }
-    return () => { try { sub && sub.remove && sub.remove(); } catch (e) {} };
-  }, [goBackAuth]);
+    return () => { cancelled = true; try { sub && sub.remove && sub.remove(); } catch (e) {} };
+  }, []);
 
   // ===== حماية الجلسة: مستخدم لديه جلسة نشطة لا يرى شاشات الدخول/التسجيل =====
   // الرجوع من Auth في هذه الحالة يعيده إلى Home داخل التطبيق (وليس Login).
@@ -181,6 +199,14 @@ export default function App() {
       || (typeof authFlow === 'string' && authFlow.startsWith('signup:'));
     if (authUser && isEntry) {
       authFlowRef.current = null;
+      setAuthFlow(null);
+    }
+    // إصلاح خلل الجهاز (RMX3491): شاشة «حسابي» لا معنى لها بعد تسجيل الخروج
+    // (user صار null) — تُغلق تلقائيًا حتى لا يبقى غلافها المعتم فوق التطبيق بشاشة فارغة.
+    const needsUser = authFlow !== null && typeof authFlow === 'object' && authFlow.type === 'profile';
+    if (!authUser && needsUser) {
+      authFlowRef.current = null;
+      authStackRef.current = [];
       setAuthFlow(null);
     }
   }, [authUser?.id, authFlow]);
@@ -237,6 +263,19 @@ export default function App() {
     setTheme(nextTheme);
   };
 
+// إعادة محاولة تحميل الجدول من الرئيسية — تستخدم fetchSchedules نفسها بلا بيانات بديلة
+const retryLoadSchedule = async () => {
+  setScheduleStatus('loading');
+  try {
+    const remoteSchedule = await fetchSchedules();
+    setSchedule(remoteSchedule);
+    setScheduleStatus('ready');
+  } catch (error) {
+    console.error('UNIWAY: Could not load remote schedule (retry failed).', error);
+    setScheduleStatus('error');
+  }
+};
+
 // Load the latest schedule and searchable rooms from Supabase
 // **Gated: لا استدعاء للبيانات التفصيلية إلا للمستخدم المعتمد** (لا إثبات خفي بعده)
 useEffect(() => {
@@ -245,6 +284,7 @@ useEffect(() => {
     // زائر/معلّق: تفريغ الحالة بدل الإخفاء — بلا استدعاء شبكة إطلاقًا
     setSchedule([]);
     setRooms([]);
+    setScheduleStatus('ready');
     return () => { isActive = false; };
   }
 
@@ -252,17 +292,16 @@ useEffect(() => {
     try {
       const remoteSchedule = await fetchSchedules();
 
-      if (isActive && remoteSchedule.length > 0) {
+      if (isActive) {
         setSchedule(remoteSchedule);
+        setScheduleStatus('ready');
         console.log(
           `UNIWAY: Loaded ${remoteSchedule.length} schedules from Supabase`
         );
       }
     } catch (error) {
-      console.error(
-        'UNIWAY: Could not load remote schedule. Using local backup.',
-        error
-      );
+      console.error('UNIWAY: Could not load remote schedule.', error);
+      if (isActive) setScheduleStatus('error');
     }
   };
 
@@ -284,6 +323,7 @@ useEffect(() => {
     }
   };
 
+  setScheduleStatus('loading');
   loadSchedule();
   loadRooms();
 
@@ -368,6 +408,19 @@ useEffect(() => {
  // إظهار المكان على الخريطة — من الجدول أو البحث أو دليل الأماكن
  // context (اختياري): { roomId, expectedName, expectedFloorId, expectedBuildingId }
  // يُستخدم للتحقق من أن القاعة التي فُتحت هي نفس القاعة المكتوبة في الجدول (الاسم والرقم)
+ // رقم الطابق من نص حر (الدور 2 / الدور الثاني / الأرضي) — null إن تعذّر
+ const floorNumber = (text) => {
+ const s = String(text || '')
+ .replace(/[\u064B-\u0652\u0640]/g, '')
+ .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+ .replace(/\u0649/g, '\u064A')
+ .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+ const digits = s.match(/\d+/);
+ if (digits) return Number(digits[0]);
+ const word = [['ارضي', 0], ['اول', 1], ['ثاني', 2], ['ثالث', 3], ['رابع', 4], ['خامس', 5], ['سادس', 6], ['سابع', 7], ['ثامن', 8], ['تاسع', 9], ['عاشر', 10]].find(([k]) => s.includes(k));
+ return word ? word[1] : null;
+ };
+
  const handleShowOnMap = (locId, context = null) => {
  if (locId === 'online') {
  alert('🌐 محاضرة أونلاين: هذه المحاضرة تعقد عبر منصة التعلم الإلكتروني وليست في قاعة فعلية.');
@@ -427,6 +480,22 @@ useEffect(() => {
  if (!buildingId && matchedFloor) {
  buildingId = CAMPUS_BUILDINGS.find(b => b.id === matchedFloor.buildingId || b.nameAr === matchedFloor.building)?.id || null;
  }
+ // الطابق المتوقع من الجدول يجب أن يطابق طابق القاعة — وإلا نفتح المبنى فقط دون استبدال الطابق
+ const expectedFloorText = context?.expectedFloor && context.expectedFloor !== '-' ? context.expectedFloor : null;
+ const floorMismatch = !!expectedFloorText && (
+ floorNumber(expectedFloorText) === null ||
+ !matchedFloor ||
+ floorNumber(expectedFloorText) !== floorNumber(`${matchedFloor.id} ${matchedFloor.name || ''}`)
+ );
+ if (floorMismatch) {
+ setSelectedBuilding(buildingId || 'campus');
+ setSelectedFloor(null);
+ setSelectedLocationId(null);
+ setMapFocus(null);
+ setActiveTab('map');
+ alert('⚠️ طابق القاعة في الجدول لا يطابق الخريطة — تم فتح المبنى فقط دون تحديد القاعة.');
+ return;
+ }
  setSelectedBuilding(buildingId || 'campus');
  // لا يُفتح مخطط طابق بمعرف غير معروف — يبقى المستخدم في مستوى الحرم/المبنى
  setSelectedFloor(matchedFloor ? matchedFloor.id : null);
@@ -444,7 +513,14 @@ useEffect(() => {
  : null
  );
  } else {
+ // قاعة غير معروفة: نمسح أي تحديد قديم (مبنى/طابق/قاعة) ولا نعرض الحرم كنجاح
+ setSelectedBuilding('campus');
+ setSelectedFloor(null);
+ setSelectedLocationId(null);
  setMapFocus(null);
+ setActiveNavPath(null);
+ alert('⚠️ موقع هذه القاعة غير متاح على الخريطة بعد — لم يتم فتح المخطط.');
+ return;
  }
  setActiveTab('map');
  };
@@ -536,6 +612,11 @@ useEffect(() => {
     }
   };
 
+  // غلاف شاشات Auth لا يُرسم بلا محتوى: شاشة «حسابي» تحتاج مستخدمًا،
+  // وبدون هذا الشرط يبقى الغلاف المعتم (bg=--app-bg) فوق التطبيق بعد الخروج ⇒ شاشة فارغة.
+  const authFlowNeedsUser = authFlow !== null && typeof authFlow === 'object' && authFlow.type === 'profile';
+  const showAuthOverlay = authFlow !== null && !(authFlowNeedsUser && !authUser);
+
   return (
     <div dir="rtl" className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text)] pb-24 font-sans select-none antialiased transition-colors duration-200">
       
@@ -543,7 +624,12 @@ useEffect(() => {
       <Navbar
         onOpenSearch={() => (dataAccessAllowed ? setIsSearchModalOpen(true) : openAuthFlow('auth-home'))}
         activeTab={activeTab}
-        onOpenAddSession={() => setIsAddModalOpen(true)}
+        onOpenAddSession={() => {
+          // إضافة حصة = إجراء إداري فقط (canAdminPanel). الحجب هنا لا يغني عن حجب الزر نفسه في الشريط
+          if (!roleSession.canAdminPanel) return;
+          setIsAddModalOpen(true);
+        }}
+        canAddSession={roleSession.canAdminPanel}
         theme={theme}
         onToggleTheme={handleToggleTheme}
       />
@@ -557,6 +643,8 @@ useEffect(() => {
             selectedYear={selectedYear}
             selectedDept={selectedDept}
             selectedDay={selectedDay}
+            scheduleStatus={scheduleStatus}
+            onRetrySchedule={retryLoadSchedule}
             onShowOnMap={handleShowOnMap}
             onSwitchTab={setActiveTab}
             onOpenProfile={() => openAuthFlow({ type: 'profile' })}
@@ -762,7 +850,7 @@ useEffect(() => {
 
       {/* Add Session Modal */}
       <AddSessionModal
-        isOpen={isAddModalOpen}
+        isOpen={isAddModalOpen && roleSession.canAdminPanel}
         onClose={() => setIsAddModalOpen(false)}
         onAddSession={handleAddSession}
         locations={CAMPUS_LOCATIONS}
@@ -774,7 +862,7 @@ useEffect(() => {
       <SupportModal isOpen={isSupportOpen} onClose={() => setIsSupportOpen(false)} />
 
       {/* ===== UNIWAY Auth: شاشات الحساب (fullscreen overlay) ===== */}
-      {authFlow !== null && (
+      {showAuthOverlay && (
         <div
           className="fixed inset-0 z-[60] overflow-y-auto bg-[var(--app-bg)]"
           role="dialog"
@@ -786,6 +874,13 @@ useEffect(() => {
             setFlow={(f) => openAuthFlow(f)}
             user={authUser}
             profile={authProfile}
+            onSignedOut={() => {
+              // إغلاق شاشة «حسابي» بعد signOut — وإرجاع التنقل لحالة سليمة
+              authFlowRef.current = null;
+              authStackRef.current = [];
+              setAuthFlow(null);
+              setActiveTab('home');
+            }}
             onOpenHelp={() => {
               openAuthFlow(null);
               setIsSupportOpen(true);
