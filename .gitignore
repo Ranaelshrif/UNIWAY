@@ -71,3 +71,89 @@ _cad_tools/
 __pycache__/
 *.pyc
 pi-bash-*.log
+
+# ===== Internal reports removed from history (2026-12-15) =====
+/UNIWAY_ANDROID_APK_GPS_REPORT.md
+/UNIWAY_ANDROID_BRAND_DEVICE_TEST.md
+/UNIWAY_ARCORE_DEVICE_TEST_BUILD.md
+/UNIWAY_AUTH_ADMIN_IMPLEMENTATION_REPORT.md
+/UNIWAY_AUTH_IMPLEMENTATION_REPORT.md
+/UNIWAY_AUTH_NAVIGATION_REDESIGN_REPORT.md
+/UNIWAY_AUTH_UI_UX_REFINEMENT_REPORT.md
+/UNIWAY_BETA_FIELD_TESTING.md
+/UNIWAY_CAD_MAPS_AUDIT.md
+/UNIWAY_CAD_MAPS_PROJECT_REPORT.md
+/UNIWAY_CAD_POC_REPORT.md
+/UNIWAY_COMPLETE_PROJECT_STATUS_AND_REMAINING_WORK.md
+/UNIWAY_CONSOLIDATED_RELEASE_READINESS.md
+/UNIWAY_FIELD_SURVEY_DAY1_GPS_OBSTACLE_REPORT.md
+/UNIWAY_FINAL_PROJECT_STATUS.md
+/UNIWAY_GIT_BASELINE_REPORT.md
+/UNIWAY_GUEST_AUTH_MAPS_REPORT.md
+/UNIWAY_POST_CALM_CAMPUS_ANDROID_QA.md
+/UNIWAY_POST_IMPLEMENTATION_VERIFICATION.md
+/UNIWAY_RELEASE_READINESS_REPORT.md
+/UNIWAY_ROLE_SPECIFIC_WORKFLOWS_REPORT.md
+/UNIWAY_SCHEDULE_DATA_REORGANIZATION.md
+/UNIWAY_STUDENT_DISTRIBUTION_READINESS.md
+/UNIWAY_STUDENT_EXPERIENCE_AUDIT.md
+/UNIWAY_STUDENT_SUPPORT_TRACKING_REPORT.md
+/UNIWAY_WALK_TO_MAP_ARCORE_REPORT.md
+/UNIWAY_WALK_TO_MAP_REAL_WORLD_VALIDATION.md
+
+# ===== Local internal artifacts kept out of the public repo (2026-12-15) =====
+# Local design/QA screenshots. Never commit.
+/design/
+/site/qa/
+# Local-only audit and QA reports. Not approved for publication.
+/GIT_HISTORY_SECRETS_AUDIT.md
+/WORKING_TREE_SECURITY_AUDIT.md
+/Phase4-validation-report.md
+/UNIWAY_CAD_GEOMETRY_AUDIT_2026-12-11.md
+/UNIWAY_MAP_REGRESSION_INVESTIGATION.md
+/UNIWAY_UI_UX_AUDIT_2026-12-14.md
+/UNIWAY_UI_UX_P0_FIXES_REPORT.md
+/UNIWAY_WEBSITE_RELEASE_REPORT.md
+# Internal manifest (local reference only).
+/PUBLIC_REPOSITORY_FILE_MANIFEST.md
+# Local scratch backups, QA probes and helper scripts. Not part of the app.
+/_map_rebuild_backup_2026-12-11/
+/_walkmap_sessions/
+/player/
+/extract_and_verify.sh
+/phase4_probe.tsx
+/phase4_probe2.cjs
+/phase4_run.cjs
+/scripts/build-floor-map.py
+/verify_apk2.py
+
+# ===== Internal groups removed from the index (2026-12-15, step 1) =====
+# Files stay on disk. Never commit these.
+/dist_backup_check
+/_reorg_backup/
+/_schedules_reference/
+/_cad_new/
+/_cad_poc/
+/backup/
+/backup_stage0/
+/_maps_backup_phase1/
+/_import_backup/
+/_phase_hybrid_step1_backup/
+/_phase_mig04_v32_backup/
+/nav-fix/
+/_t14_sync_tests/
+/_m14_j1.txt
+/_m14_j2.txt
+/_m14_j3.txt
+# Brand QA pages and screenshots with local Windows paths.
+/brand/UNIWAY_BRAND_REVIEW.html
+/brand/qa/
+# Unused AI Studio leftovers. The logo and the 4 floor SVGs stay tracked.
+/public/assets/aistudio/App_a27e684e.jsx
+/public/assets/aistudio/main_4b4b864d.jsx
+/public/assets/aistudio/index_a82a7c68.css
+/public/assets/aistudio/package_28a68313.json
+/public/assets/aistudio/____________________92697b08.svg
+/public/assets/aistudio/____________________d6fd409c.svg
+/public/assets/aistudio/____________________f4e8dfb1.svg
+/public/assets/aistudio/___________________ad67d5d8.svg
