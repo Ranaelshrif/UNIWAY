@@ -1,9 +1,9 @@
 {
   "appName": "UNIWAY",
   "packageId": "com.uniway.app",
-  "versionName": "1.0",
-  "versionCode": 1,
-  "releaseDate": "2026-12-14",
+  "versionName": "1.1",
+  "versionCode": 2,
+  "releaseDate": "2026-12-16",
   "minAndroid": "8.0 (API 26)",
   "canonicalUrl": "",
   "qrImage": "",
@@ -14,15 +14,15 @@
       "file": null,
       "sha256": null,
       "sizeBytes": null,
-      "note": "No signed release build yet. The app download is not available on this page."
+      "note": "No signed release build yet."
     },
     "test": {
-      "available": false,
+      "available": true,
       "buildType": "debug",
-      "file": null,
-      "sha256": null,
-      "sizeBytes": null,
-      "note": "Test/debug APKs are not published to the public website."
+      "file": "uniway-1.1.0-debug.apk",
+      "sha256": "10dae4fb359d41b84409ee58c1ac837cc88172c01e0600a91d6368cdd009c2c5",
+      "sizeBytes": 17981381,
+      "note": "Debug test build for version 1.1 (not a signed release)."
     }
   }
 }

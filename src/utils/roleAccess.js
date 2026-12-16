@@ -113,7 +113,7 @@ export function studentPersonalSessions(schedule = [], profile) {
   const level = (profile?.academic_level || '').trim();
   if (!dept || !level) return null;
   const matched = schedule.filter((s) =>
-    (s.officialDepartment === dept || s.dept === dept) &&
+    (s.section === dept || s.officialDepartment === dept || s.dept === dept) &&
     (s.year === level)
   );
   return matched;

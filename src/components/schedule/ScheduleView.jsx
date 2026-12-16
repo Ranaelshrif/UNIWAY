@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, MapPin, User, Calendar, BookOpen, AlertCircle, Plus, ChevronDown } from 'lucide-react';
 import { LEVEL_ORDER } from '../../utils/academicNormalizer.js';
-import { studentPersonalSessions } from '../../utils/roleAccess.js';
+import { studentPersonalSessions, facultyAssignedSessions } from '../../utils/roleAccess.js';
 
 export default function ScheduleView({
   schedule,
@@ -66,6 +66,28 @@ export default function ScheduleView({
     <div className="space-y-3.5">
 
       <ScheduleModeBanner roleSession={roleSession} authProfile={authProfile} schedule={schedule} />
+
+      {/* جدول الطالب الشخصي — فقط عند تطابق موثوق (dept+level) */}
+      {roleSession?.role === 'student' && roleSession?.approved && (() => {
+        const mine = studentPersonalSessions(schedule, authProfile);
+        if (!mine || mine.length === 0) return null;
+        return (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 dark:bg-emerald-500/10 dark:border-emerald-500/30 px-3 py-2.5 text-[11px] text-emerald-800 dark:text-emerald-300 font-medium">
+            جدولك الشخصي: {mine.length} حصة مطابقة لقسمك وفرقتِك. عرضها في القائمة أدناه عند التصفية.
+          </div>
+        );
+      })()}
+
+      {/* محاضرات عضو هيئة التدريس المسندة */}
+      {roleSession?.role === 'faculty' && roleSession?.approved && (() => {
+        const mine = facultyAssignedSessions(schedule, authProfile);
+        if (mine === null) return null;
+        return (
+          <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5 text-[11px] text-[var(--app-text-muted)] font-medium">
+            محاضراتك المسندة: {mine.length} حصة في هذا الفصل (مطابقة بالاسم).
+          </div>
+        );
+      })()}
 
       {/* Modern Filter Controls Card */}
       <div className="bg-[var(--app-surface)] rounded-2xl p-4 border border-[var(--app-border)] shadow-xs space-y-3.5 transition-colors">

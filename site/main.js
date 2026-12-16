@@ -47,6 +47,14 @@
     if (el) el.textContent = value;
   }
 
+  function setButtonLabel(button, ar, en) {
+    var span = button && button.querySelector('span');
+    if (!span) return;
+    span.textContent = ar;
+    span.setAttribute('data-en', en);
+    originals.set(span, ar);
+  }
+
   function loadRelease() {
     var button = document.getElementById('downloadBtn');
     var state = document.getElementById('releaseState');
@@ -75,6 +83,7 @@
           if (official && official.available && official.file) {
             button.href = 'download/' + official.file;
             button.setAttribute('download', official.file);
+            setButtonLabel(button, 'تحميل APK', 'Download APK');
             if (state) {
               state.setAttribute('data-tone', 'ok');
               if (badge) badge.textContent = 'الإصدار الرسمي';
@@ -85,6 +94,12 @@
           } else if (channel && channel.available && channel.file) {
             button.href = 'download/' + channel.file;
             button.setAttribute('download', channel.file);
+            setButtonLabel(button, 'تحميل APK', 'Download APK');
+            if (state) {
+              state.setAttribute('data-tone', 'ok');
+              if (badge) { badge.textContent = 'نسخة اختبار (Debug)'; badge.setAttribute('data-en', 'Test build (Debug)'); }
+              if (note) { note.textContent = 'هذه نسخة اختبار (Debug) للتجربة — ليست نسخة موقّعة رسمية.'; note.setAttribute('data-en', 'This is a debug test build — not an official signed release.'); }
+            }
           } else {
             button.href = '#download';
             button.removeAttribute('download');

@@ -27,34 +27,46 @@ import AddSessionModal from './components/schedule/AddSessionModal.jsx';
 import UnifiedSearchModal from './components/common/UnifiedSearchModal.jsx';
 import SupportModal from './components/common/SupportModal.jsx';
 import useLiveLocation from './hooks/useLiveLocation.js';
-import { AuthFlow } from './components/auth/AuthFlow.jsx';
+import { AuthFlow, AuthCallbackScreen } from './components/auth/AuthFlow.jsx';
 import { resolveRoleSession } from './utils/roleAccess.js';
 import { setDataAccessApproved } from './utils/dataAccess.js';
-import { fetchProfile } from './auth/authService.js';
+import { fetchProfile, initNativeAuthCallbacks } from './auth/authService.js';
 
 // ===== UNIWAY Auth: حالة الحساب (زائر افتراضيًا) =====
 function useAuthState() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const userIdRef = React.useRef(null);
 
   useEffect(() => {
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
       const u = data?.session?.user || null;
       if (!active) return;
+      userIdRef.current = u?.id || null;
       setUser(u);
       if (u) fetchProfile(u.id).then(p => { if (active) setProfile(p); });
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
       const u = session?.user || null;
+      userIdRef.current = u?.id || null;
       setUser(u);
       if (!u) { setProfile(null); return; }
-      fetchProfile(u.id).then(p => { if (active) setProfile(p); });
+      fetchProfile(u.id).then(p => { if (active && userIdRef.current === u.id) setProfile(p); });
     });
     return () => { active = false; sub?.subscription?.unsubscribe(); };
   }, []);
 
-  return { user, profile };
+  // إعادة قراءة الملف الشخصي بعد اختيار الصفة لأول مرة
+  const refreshProfile = React.useCallback(async () => {
+    const uid = userIdRef.current;
+    if (!uid) return;
+    const p = await fetchProfile(uid);
+    if (p && userIdRef.current === uid) setProfile(p);
+  }, []);
+
+  return { user, profile, refreshProfile };
 }
 
 export default function App() {
@@ -92,8 +104,11 @@ export default function App() {
   const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   // ===== UNIWAY Auth: الحساب الحالي + شاشة الحساب المرئية =====
-  const { user: authUser, profile: authProfile } = useAuthState();
+  const { user: authUser, profile: authProfile, refreshProfile: refreshAuthProfile } = useAuthState();
+  // حساب Google جديد لم يختر صفته بعد (role_chosen_at = NULL). الحسابات القديمة قبل migration-18 لا تملك العمود فتبقى بلا بوابة
+  const needsRoleChoice = !!authUser && !!authProfile && authProfile.role_chosen_at === null;
   const [authFlow, setAuthFlow] = useState(null); // null | 'auth-home' | 'login' | 'choose' | 'signup:role' | 'forgot' | 'reset-password' | {type:'profile'} | {type:'confirm',email}
+  const [authCallback, setAuthCallback] = React.useState(null); // {status, type?, message?} | null
 
   // ===== نظام الرجوع الموحد (Browser history + Android back) =====
   // كل فتح لشاشة Auth يدفع سجلًا واحدًا، والإغلاق يعود للخلف — بلا تكرار أو حلقات.
@@ -244,6 +259,58 @@ export default function App() {
       if (event === 'SIGNED_IN') setAuthFlow(null);
     });
     return () => sub?.subscription?.unsubscribe();
+  }, []);
+
+  // رابط التأكيد/الاستعادة على الهاتف (com.uniway.app://auth-callback)
+  useEffect(() => initNativeAuthCallbacks(() => openAuthFlow('reset-password'), setAuthCallback), [openAuthFlow]);
+
+  // Web: detect Supabase auth callback in URL (confirmation/recovery links)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    const combined = hash + '&' + search;
+    const hasAuth = /access_token=|refresh_token=|code=|error=|error_description=/.test(combined);
+    if (!hasAuth) return;
+    // prevent duplicate handling
+    if (window.__uniwayCallbackHandled) return;
+    window.__uniwayCallbackHandled = true;
+    setAuthCallback({ status: 'loading' });
+    const params = new URLSearchParams(combined.replace(/^#/, ''));
+    const typeParam = params.get('type');
+    const isError = params.get('error') || params.get('error_description') || params.get('error_code');
+    if (isError) {
+      const msg = (params.get('error_description') || params.get('error') || '').replace(/\+/g, ' ');
+      setAuthCallback({ status: 'error', message: msg || 'الرابط منتهي أو غير صالح.' });
+      return;
+    }
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthCallback(null);
+        openAuthFlow('reset-password');
+        cleanup();
+      } else if (event === 'SIGNED_IN') {
+        const isRecovery = typeParam === 'recovery';
+        if (isRecovery) {
+          setAuthCallback(null);
+          openAuthFlow('reset-password');
+        } else {
+          setAuthCallback({ status: 'success', type: 'signup', message: 'تم تأكيد بريدك الإلكتروني بنجاح.' });
+        }
+        cleanup();
+      }
+    });
+    const cleanup = () => {
+      try { sub?.subscription?.unsubscribe(); } catch {}
+      if (window.location.hash || window.location.search) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    };
+    const timeout = setTimeout(() => {
+      setAuthCallback((prev) => (prev && prev.status === 'loading' ? { status: 'error', message: 'تعذر التحقق من الرابط — اطلب رابطًا جديدًا.' } : prev));
+      cleanup();
+    }, 8000);
+    return () => { clearTimeout(timeout); cleanup(); };
   }, []);
 
   // Theme & Accent customization system
@@ -403,6 +470,22 @@ useEffect(() => {
       setSelectedDept(availableDepts[0]);
     }
   }, [selectedYear, availableDepts, selectedDept]);
+
+  // تطبيق تلقائي لفرقة/قسم الطالب — فقط عند تطابق موثوق في الجدول (لا افتراض)
+  useEffect(() => {
+    if (!authProfile || authProfile.role !== 'student') return;
+    const lvl = (authProfile.academic_level || '').trim();
+    const dept = (authProfile.department || '').trim();
+    if (lvl && LEVEL_ORDER.includes(lvl)) {
+      const levelExists = schedule.some((s) => s.year === lvl);
+      if (levelExists) setSelectedYear(lvl);
+    }
+    if (dept) {
+      const levelDepts = Array.from(new Set(schedule.filter((s) => s.year === (lvl || selectedYear)).map((s) => s.dept)));
+      if (levelDepts.includes(dept)) setSelectedDept(dept);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authProfile?.id, authProfile?.academic_level, authProfile?.department, schedule.length]);
 
   // إظهار المكان على الخريطة
  // إظهار المكان على الخريطة — من الجدول أو البحث أو دليل الأماكن
@@ -615,7 +698,7 @@ useEffect(() => {
   // غلاف شاشات Auth لا يُرسم بلا محتوى: شاشة «حسابي» تحتاج مستخدمًا،
   // وبدون هذا الشرط يبقى الغلاف المعتم (bg=--app-bg) فوق التطبيق بعد الخروج ⇒ شاشة فارغة.
   const authFlowNeedsUser = authFlow !== null && typeof authFlow === 'object' && authFlow.type === 'profile';
-  const showAuthOverlay = authFlow !== null && !(authFlowNeedsUser && !authUser);
+  const showAuthOverlay = needsRoleChoice || (authFlow !== null && !(authFlowNeedsUser && !authUser));
 
   return (
     <div dir="rtl" className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text)] pb-24 font-sans select-none antialiased transition-colors duration-200">
@@ -870,10 +953,11 @@ useEffect(() => {
           dir="rtl"
         >
           <AuthFlow
-            flow={authFlow}
+            flow={needsRoleChoice ? 'role-choice' : authFlow}
             setFlow={(f) => openAuthFlow(f)}
             user={authUser}
             profile={authProfile}
+            onProfileRefresh={refreshAuthProfile}
             onSignedOut={() => {
               // إغلاق شاشة «حسابي» بعد signOut — وإرجاع التنقل لحالة سليمة
               authFlowRef.current = null;
@@ -885,6 +969,15 @@ useEffect(() => {
               openAuthFlow(null);
               setIsSupportOpen(true);
             }}
+          />
+        </div>
+      )}
+
+      {authCallback && (
+        <div className="fixed inset-0 z-[60]" dir="rtl">
+          <AuthCallbackScreen
+            state={authCallback}
+            onDismiss={() => { setAuthCallback(null); if (typeof window !== 'undefined') window.__uniwayCallbackHandled = false; }}
           />
         </div>
       )}

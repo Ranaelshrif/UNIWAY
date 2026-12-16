@@ -47,16 +47,13 @@ jobs:
             echo "::error::Found .env file(s) in site/ — remove before deploy."
             exit 1
           fi
-          if find . -name '*.apk' -o -name '*.aab' | grep -q .; then
-            echo "::error::Found APK/AAB in site/ — these must not be published to Pages."
-            exit 1
-          fi
           echo "Checking package integrity..."
           node -e "JSON.parse(require('fs').readFileSync('download/release.json','utf8')); console.log('release.json: valid')"
           node -e "require('fs').readFileSync('index.html'); console.log('index.html: readable')"
           node -e "require('fs').readFileSync('main.js'); console.log('main.js: readable')"
           node -e "require('fs').readFileSync('styles.css'); console.log('styles.css: readable')"
-          echo "Site validation passed."
+          # Only the APK referenced by release.json is allowed; verify its size and SHA-256.
+          node ../scripts/verify-site-release.mjs
 
       - name: Package site for GitHub Pages
         working-directory: site
@@ -65,11 +62,11 @@ jobs:
           # Exclude content that must never be part of the public Pages artefact.
           # - tools/node_modules: local tooling only.
           # - qa: internal QA screenshots/artifacts.
-          # - *.apk / *.aab: app binaries are gitignored and must not be served.
+          # - *.aab: never served.
+          # - APK: only the file referenced by release.json (verified in the previous step).
           tar -czf ../_site.tar.gz \
             --exclude='tools/node_modules' \
             --exclude='qa' \
-            --exclude='*.apk' \
             --exclude='*.aab' \
             --exclude='_site.tar.gz' \
             .
