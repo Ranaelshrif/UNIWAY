@@ -47,7 +47,11 @@
 - Local `node ../scripts/verify-site-release.mjs` in `site/`: PASS (size 17981381, sha 10dae4fb...).
 
 ### 6) Publish (commit / push / Pages) — see git log + workflow result below
-- Pending at handoff write time; result recorded in final report.
+- Commit: 5dfe79a3da169daeb97ab8b20b40d33928762b40 (main), pushed to origin.
+- GitHub Actions run 49726593017 (Deploy UNIWAY site to GitHub Pages): completed success.
+- Live site https://ranaelshrif.github.io/UNIWAY/: HTTP 200, shows version 1.1 and release date 2026-12-16.
+- Live release.json: HTTP 200, channel test file uniway-1.1.0-debug.apk, size 17981381, sha 10dae4fb359d41b84409ee58c1ac837cc88172c01e0600a91d6368cdd009c2c5.
+- Live APK download https://ranaelshrif.github.io/UNIWAY/download/uniway-1.1.0-debug.apk: HTTP 200, size 17981381, SHA-256 matches build output exactly.
 
 ### Status summary
 - Academic cascade + save/restore in app: DONE / TESTED (unit tests only for new columns).
